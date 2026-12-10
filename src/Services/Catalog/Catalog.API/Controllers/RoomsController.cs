@@ -1,5 +1,7 @@
 using Catalog.API.Data;
+using Catalog.API.DTOs;
 using Catalog.API.Models;
+using Catalog.API.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,25 +11,41 @@ namespace Catalog.API.Controllers;
 [Route("api/[controller]")]
 public class RoomsController : ControllerBase
 {
-    private readonly CatalogDbContext _db;
+    private readonly IRoomService _roomService;
 
-    public RoomsController(CatalogDbContext db)
+    public RoomsController(IRoomService roomService)
     {
-        _db = db;
+        _roomService = roomService;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAllRooms()
+    public async Task<IActionResult> GetAll() => Ok(await _roomService.GetAllAsync());
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetById(int id)
     {
-        var rooms = await _db.Rooms.ToListAsync();
-        return Ok(rooms);
+        var room = await _roomService.GetByIdAsync(id);
+        return room is null ? NotFound() : Ok(room);
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateRoom(Room room)
+    public async Task<IActionResult> Create(CreateRoomDto dto)
     {
-        _db.Rooms.Add(room);
-        await _db.SaveChangesAsync();
-        return Ok(room);
+        var created = await _roomService.CreateAsync(dto);
+        return CreatedAtAction(nameof(GetById), new {id = created.Id}, created);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdateRoomDto dto)
+    {
+        var updated = await _roomService.UpdateAsync(id, dto);
+        return updated ? NoContent() : NotFound();
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var deleted = await _roomService.DeleteAsync(id);
+        return deleted ? NoContent() : NotFound();
     }
 }
