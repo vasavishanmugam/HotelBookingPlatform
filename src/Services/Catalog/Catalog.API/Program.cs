@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Catalog.API.Data;
+using Catalog.API.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -12,6 +13,8 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<IRoomService, RoomService>();
 
 var app = builder.Build();
 
