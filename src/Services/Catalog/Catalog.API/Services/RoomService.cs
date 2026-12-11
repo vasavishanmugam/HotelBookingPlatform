@@ -21,7 +21,7 @@ public class RoomService: IRoomService
         _logger = logger;
     }
 
-    public async Task<List<RoomResponseDto>> GetAllAsync()
+public async Task<List<RoomResponseDto>> GetAllAsync()
     {
         // 1. Check Redis first
         var cachedJson = await _cache.GetStringAsync(RoomsCacheKey);
@@ -31,19 +31,18 @@ public class RoomService: IRoomService
             return JsonSerializer.Deserialize<List<RoomResponseDto>>(cachedJson)!;
         }
 
-        //2. Cache MISS -> fetch from SQL Server
-        _logger.LogInformation("--> Cache MISS: Rooms fetched from SQL Server");
+        // 2. Cache MISS -> Fetch from SQL Server
+        _logger.LogInformation("--> Cache MISS: Rooms fetched from SQL SERVER");
         var rooms = await _db.Rooms
-        .AsNoTracking()
-        .Select(r => new RoomResponseDto(r.Id, r.RoomNumber, r.RoomType, r.PricePerNight, r.IsAvailable))
-        .ToListAsync();
+            .AsNoTracking()
+            .Select(r => new RoomResponseDto(r.Id, r.RoomNumber, r.RoomType, r.PricePerNight, r.IsAvailable))
+            .ToListAsync();
 
-        // 3. Save in Redis in 2 minutes
+        // 3. Save in Redis for 2 minutes
         var options = new DistributedCacheEntryOptions
         {
             AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(2)
         };
-
         await _cache.SetStringAsync(RoomsCacheKey, JsonSerializer.Serialize(rooms), options);
 
         return rooms;
