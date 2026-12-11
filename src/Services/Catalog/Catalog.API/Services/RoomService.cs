@@ -1,25 +1,52 @@
+using System.Text.Json;
 using Catalog.API.Data;
 using Catalog.API.DTOs;
 using Catalog.API.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace Catalog.API.Services;
 
 public class RoomService: IRoomService
 {
     private readonly CatalogDbContext _db;
+    private readonly IDistributedCache _cache;
+    private readonly ILogger<RoomService> _logger;
+    private const string RoomsCacheKey = "all_rooms";
 
-    public RoomService(CatalogDbContext db)
+    public RoomService(CatalogDbContext db, IDistributedCache cache, ILogger<RoomService> logger)
     {
         _db = db;
+        _cache = cache;
+        _logger = logger;
     }
 
     public async Task<List<RoomResponseDto>> GetAllAsync()
     {
-        return await _db.Rooms
-            .AsNoTracking()
-            .Select(r => new RoomResponseDto(r.Id, r.RoomNumber, r.RoomType, r.PricePerNight, r.IsAvailable))
-            .ToListAsync();
+        // 1. Check Redis first
+        var cachedJson = await _cache.GetStringAsync(RoomsCacheKey);
+        if (!string.IsNullOrEmpty(cachedJson))
+        {
+            _logger.LogInformation("--> Cache HIT: Rooms fetched from REDIS");
+            return JsonSerializer.Deserialize<List<RoomResponseDto>>(cachedJson)!;
+        }
+
+        //2. Cache MISS -> fetch from SQL Server
+        _logger.LogInformation("--> Cache MISS: Rooms fetched from SQL Server");
+        var rooms = await _db.Rooms
+        .AsNoTracking()
+        .Select(r => new RoomResponseDto(r.Id, r.RoomNumber, r.RoomType, r.PricePerNight, r.IsAvailable))
+        .ToListAsync();
+
+        // 3. Save in Redis in 2 minutes
+        var options = new DistributedCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(2)
+        };
+
+        await _cache.SetStringAsync(RoomsCacheKey, JsonSerializer.Serialize(rooms), options);
+
+        return rooms;
     }
 
     public async Task<RoomResponseDto?> GetByIdAsync(int id)
@@ -40,6 +67,7 @@ public class RoomService: IRoomService
 
         _db.Rooms.Add(room);
         await _db.SaveChangesAsync();
+        await _cache.RemoveAsync(RoomsCacheKey); // Clear old cache.
         return new RoomResponseDto(room.Id, room.RoomNumber, room.RoomType, room.PricePerNight, room.IsAvailable);
     }
 
@@ -54,6 +82,7 @@ public class RoomService: IRoomService
         room.IsAvailable = dto.IsAvailable;
 
         await _db.SaveChangesAsync();
+        await _cache.RemoveAsync(RoomsCacheKey); // Clear old cache
 
         return true;
     }
@@ -65,6 +94,7 @@ public class RoomService: IRoomService
 
         _db.Rooms.Remove(room);
         await _db.SaveChangesAsync();
+        await _cache.RemoveAsync(RoomsCacheKey);
         return true;
     }
 }

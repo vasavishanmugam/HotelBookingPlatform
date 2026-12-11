@@ -16,6 +16,12 @@ builder.Services.AddDbContext<CatalogDbContext>(options =>
 
 builder.Services.AddScoped<IRoomService, RoomService>();
 
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration.GetConnectionString("Redis");
+    options.InstanceName = "HotelCatalog_";
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
