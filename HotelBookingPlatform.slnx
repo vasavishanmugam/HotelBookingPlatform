@@ -4,6 +4,9 @@
   <Folder Name="/src/Services/Auth/">
     <Project Path="src/Services/Auth/Auth.API/Auth.API.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Booking/">
+    <Project Path="src/Services/Booking/Booking.API/Booking.API.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Catalog/">
     <Project Path="src/Services/Catalog/Catalog.API/Catalog.API.csproj" />
   </Folder>
