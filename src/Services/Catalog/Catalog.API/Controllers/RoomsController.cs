@@ -2,6 +2,7 @@ using Catalog.API.Data;
 using Catalog.API.DTOs;
 using Catalog.API.Models;
 using Catalog.API.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +30,7 @@ public class RoomsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(CreateRoomDto dto)
     {
         var created = await _roomService.CreateAsync(dto);
@@ -36,6 +38,7 @@ public class RoomsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(int id, UpdateRoomDto dto)
     {
         var updated = await _roomService.UpdateAsync(id, dto);
@@ -43,6 +46,7 @@ public class RoomsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var deleted = await _roomService.DeleteAsync(id);
