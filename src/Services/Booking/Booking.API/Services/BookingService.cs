@@ -1,57 +1,88 @@
+using Booking.API.Clients;
 using Booking.API.Data;
 using Booking.API.DTOs;
 using Microsoft.EntityFrameworkCore;
 
 namespace Booking.API.Services;
 
-public class BookingService
+public class BookingService : IBookingService
 {
-    private readonly BookingDbContext _db;
+    private readonly BookingDbContext _context;
+    private readonly ICatalogClient _catalogClient;
 
-    public BookingService(BookingDbContext db)
+     public BookingService(BookingDbContext context, ICatalogClient catalogClient)
     {
-        _db = db;
+        _context = context;
+        _catalogClient = catalogClient;
     }
 
-    public async Task<(bool Success, String Message, BookingResponseDto? Data)> CreateBookingAsync(int UserId, CreateBookingDto dto)
+        public async Task<(bool Success, string Message, BookingResponseDto? Data)> CreateBookingAsync(int userId, CreateBookingDto dto)
     {
         if (dto.CheckOutDate.Date <= dto.CheckInDate.Date)
             return (false, "Check-out date must be after check-in date.", null);
-        
-        // Date Overlap check
-        var isAlreadyBooked = await _db.Bookings.AnyAsync(b =>
+
+        // 1. Catalog.API kitta irundhu real room details & price fetch pannurom
+        Clients.CatalogRoomDto? room;
+        try
+        {
+            room = await _catalogClient.GetRoomByIdAsync(dto.RoomId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return (false, ex.Message, null);
+        }
+
+        if (room is null)
+            return (false, $"Room with ID {dto.RoomId} was not found.", null);
+
+        if (!room.IsAvailable)
+            return (false, "Room is currently unavailable for booking.", null);
+
+        // 2. Date-overlap check
+        bool isOverlapping = await _context.Bookings.AnyAsync(b =>
             b.RoomId == dto.RoomId &&
-            b.Status == "Confirmed" &&
-            b.CheckInDate < dto.CheckInDate.Date &&
-            b.CheckOutDate > dto.CheckInDate.Date);
-    
-        if (isAlreadyBooked)
+            b.Status != "Cancelled" &&
+            dto.CheckInDate.Date < b.CheckOutDate.Date &&
+            dto.CheckOutDate.Date > b.CheckInDate.Date);
+
+        if (isOverlapping)
             return (false, "Room is already booked for the selected dates.", null);
 
-        var nights = (dto.CheckOutDate.Date - dto.CheckInDate.Date).Days;
+        // 3. Trusted server-side price calculation
+        int nights = (dto.CheckOutDate.Date - dto.CheckInDate.Date).Days;
+        decimal totalPrice = nights * room.PricePerNight;
+
         var booking = new Models.Booking
         {
+            UserId = userId,
             RoomId = dto.RoomId,
-            UserId = UserId,
             CheckInDate = dto.CheckInDate.Date,
             CheckOutDate = dto.CheckOutDate.Date,
-            TotalPrice = nights * dto.PricePerNight,
-            Status = "Confirmed"
+            TotalPrice = totalPrice,
+            Status = "Confirmed",
+            CreatedAt = DateTime.UtcNow
         };
 
-        _db.Bookings.Add(booking);
-        await _db.SaveChangesAsync();
+        _context.Bookings.Add(booking);
+        await _context.SaveChangesAsync();
 
         var response = new BookingResponseDto(
-            booking.Id, booking.RoomId, booking.UserId,
-            booking.CheckInDate, booking.CheckOutDate, booking.TotalPrice, booking.Status);
-        
-        return (true, "Booking Confirmed", response);
-    } 
+            booking.Id,
+            booking.RoomId,
+            booking.UserId,
+            booking.CheckInDate,
+            booking.CheckOutDate,
+            booking.TotalPrice,
+            booking.Status
+        );
+
+        return (true, "Booking confirmed.", response);
+    }
+
 
     public async Task<List<BookingResponseDto>> GetMyBookingsAsync(int userId)
     {
-        return await _db.Bookings
+        return await _context.Bookings
             .AsNoTracking()
             .Where(b => b.UserId == userId)
             .OrderByDescending(b => b.Id)
@@ -60,13 +91,14 @@ public class BookingService
             .ToListAsync();
     }
 
+
     public async Task<bool> CancelBookingAsync(int bookingId, int userId)
     {
-        var booking = await _db.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId && b.UserId == userId);
+        var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId && b.UserId == userId);
         if (booking is null) return false;
 
         booking.Status = "Cancelled";
-        await _db.SaveChangesAsync();
+        await _context.SaveChangesAsync();
         return true;
     }
 }

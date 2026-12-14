@@ -1,9 +1,9 @@
 using System.Text;
+using Booking.API.Clients;
 using Booking.API.Data;
 using Booking.API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -35,7 +35,15 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddDbContext<BookingDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
+
+builder.Services.AddHttpClient<ICatalogClient, CatalogClient>(client =>
+{
+    var baseUrl = builder.Configuration["ServiceUrls:CatalogApi"]
+        ?? throw new InvalidOperationException("ServiceUrls:CatalogApi is not configured.");
+    client.BaseAddress = new Uri(baseUrl);
+    client.Timeout = TimeSpan.FromSeconds(2);
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
