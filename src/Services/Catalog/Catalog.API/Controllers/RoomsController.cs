@@ -56,7 +56,6 @@ public class RoomsController : ControllerBase
     [HttpGet("search")]
     public async Task<IActionResult> Search([FromQuery] RoomQueryParams query)
     {
-        throw new InvalidOperationException("Test error"); // 👈 Temporary test line
         var result = await _roomService.SearchRoomsAsync(query);
         return Ok(result);
     }
