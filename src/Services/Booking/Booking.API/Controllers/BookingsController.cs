@@ -11,8 +11,8 @@ namespace Booking.API.Controllers;
 [Authorize] // All booking endpoints require a logged-in user
 public class BookingsController : ControllerBase
 {
-    private readonly BookingService _bookingService;
-    public BookingsController(BookingService bookingService)
+    private readonly IBookingService _bookingService;
+    public BookingsController(IBookingService bookingService)
     {
         _bookingService = bookingService;
     }

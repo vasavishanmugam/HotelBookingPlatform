@@ -5,8 +5,7 @@ namespace Booking.API.DTOs;
 public record CreateBookingDto(
     [Range(1, int.MaxValue)] int RoomId,
     [Required] DateTime CheckInDate,
-    [Required] DateTime CheckOutDate,
-    [Range(100, 100000)] decimal PricePerNight
+    [Required] DateTime CheckOutDate
 );
 
 public record BookingResponseDto(
