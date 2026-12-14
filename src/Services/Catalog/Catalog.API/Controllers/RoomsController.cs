@@ -52,4 +52,12 @@ public class RoomsController : ControllerBase
         var deleted = await _roomService.DeleteAsync(id);
         return deleted ? NoContent() : NotFound();
     }
+
+    [HttpGet("search")]
+    public async Task<IActionResult> Search([FromQuery] RoomQueryParams query)
+    {
+        throw new InvalidOperationException("Test error"); // 👈 Temporary test line
+        var result = await _roomService.SearchRoomsAsync(query);
+        return Ok(result);
+    }
 }

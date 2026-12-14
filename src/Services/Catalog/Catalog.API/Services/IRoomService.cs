@@ -9,4 +9,5 @@ public interface IRoomService
     Task<RoomResponseDto> CreateAsync(CreateRoomDto dto);
     Task<bool> UpdateAsync(int id, UpdateRoomDto dto);
     Task<bool> DeleteAsync(int id);
+    Task<PagedResult<RoomResponseDto>> SearchRoomsAsync(RoomQueryParams query);
 }

@@ -14,3 +14,23 @@ public record UpdateRoomDto(
     bool IsAvailable);
 
 public record RoomResponseDto(int Id, string RoomNumber, string RoomType, decimal PricePerNight, bool IsAvailable);
+
+public class RoomQueryParams
+{
+    public string? RoomType { get; set; }
+    public decimal? MinPrice { get; set; }
+    public decimal? MaxPrice { get; set; }
+    public bool? IsAvailable { get; set; }
+    public string? SortBy { get; set; } // "price_asc" or "price_desc"
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+}
+
+public class PagedResult<T>
+{
+    public List<T> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int PageNumber { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages => (int)Math.Ceiling(TotalCount / (double)PageSize);
+}
