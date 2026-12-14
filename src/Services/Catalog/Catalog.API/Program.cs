@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Catalog.API.Data;
 using Catalog.API.Services;
-using Microsoft.OpenApi;
 using Catalog.API.Models;
+using Catalog.API.Middleware;
+using Microsoft.OpenApi;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -64,6 +65,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
