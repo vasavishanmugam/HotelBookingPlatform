@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Catalog.API.Middleware;
 
@@ -29,6 +30,7 @@ public class ExceptionHandlingMiddleware
                 ArgumentException => (HttpStatusCode.BadRequest, "Invalid Request"),
                 KeyNotFoundException => (HttpStatusCode.NotFound, "Resource Not Found"),
                 InvalidOperationException => (HttpStatusCode.Conflict, "Operation conflict"),
+                DbUpdateConcurrencyException => (HttpStatusCode.Conflict, "Concurrency Conflict"),
                 _ => (HttpStatusCode.InternalServerError, "Internal Server Error")
             };
 
