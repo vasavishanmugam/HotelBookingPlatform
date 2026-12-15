@@ -9,7 +9,6 @@ public class Room
     public string RoomType { get; set; } = string.Empty;
     public decimal PricePerNight { get; set; }
     public bool IsAvailable { get; set; } = true;
-    // Inside Room class:
     [Timestamp]
     public byte[] RowVersion { get; set; } = [];
 }
