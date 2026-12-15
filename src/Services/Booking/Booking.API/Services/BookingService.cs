@@ -2,6 +2,7 @@ using Booking.API.Clients;
 using Booking.API.Data;
 using Booking.API.DTOs;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace Booking.API.Services;
 
@@ -38,7 +39,9 @@ public class BookingService : IBookingService
         if (!room.IsAvailable)
             return (false, "Room is currently unavailable for booking.", null);
 
-        // 2. Date-overlap check
+        // 2. Date-overlap check + Save inside Serializable Transaction(Prevent Double Booking!)
+
+        var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         bool isOverlapping = await _context.Bookings.AnyAsync(b =>
             b.RoomId == dto.RoomId &&
             b.Status != "Cancelled" &&
@@ -65,6 +68,7 @@ public class BookingService : IBookingService
 
         _context.Bookings.Add(booking);
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         var response = new BookingResponseDto(
             booking.Id,

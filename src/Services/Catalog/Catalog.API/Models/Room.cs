@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Catalog.API.Models;
 
 public class Room
@@ -7,4 +9,6 @@ public class Room
     public string RoomType { get; set; } = string.Empty;
     public decimal PricePerNight { get; set; }
     public bool IsAvailable { get; set; } = true;
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = [];
 }
