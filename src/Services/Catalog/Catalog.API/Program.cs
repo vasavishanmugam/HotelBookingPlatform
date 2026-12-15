@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Catalog.API.Data;
 using Catalog.API.Services;
-using Catalog.API.Models;
 using Catalog.API.Middleware;
+using FluentValidation;
 using Microsoft.OpenApi;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -65,6 +65,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddHealthChecks();
+
+builder.Services.AddValidatorsFromAssemblyContaining<Catalog.API.Validators.CreateRoomValidator>();
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();

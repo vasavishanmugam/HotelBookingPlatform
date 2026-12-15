@@ -2,11 +2,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Booking.API.DTOs;
 
-public record CreateBookingDto(
-    [Range(1, int.MaxValue)] int RoomId,
-    [Required] DateTime CheckInDate,
-    [Required] DateTime CheckOutDate
-);
+public class CreateBookingDto
+{
+    public int RoomId { get; set; }
+    public DateTime CheckInDate { get; set; }
+    public DateTime CheckOutDate { get; set; }
+}
 
 public record BookingResponseDto(
     int Id,
