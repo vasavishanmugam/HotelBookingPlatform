@@ -2,6 +2,7 @@ using Catalog.API.Data;
 using Catalog.API.DTOs;
 using Catalog.API.Models;
 using Catalog.API.Services;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,10 +14,12 @@ namespace Catalog.API.Controllers;
 public class RoomsController : ControllerBase
 {
     private readonly IRoomService _roomService;
+    private readonly IValidator<CreateRoomDto> _createValidator;
 
-    public RoomsController(IRoomService roomService)
+    public RoomsController(IRoomService roomService, IValidator<CreateRoomDto> createValidator)
     {
         _roomService = roomService;
+        _createValidator = createValidator;
     }
 
     [HttpGet]
@@ -33,6 +36,9 @@ public class RoomsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(CreateRoomDto dto)
     {
+        var validationResult = await _createValidator.ValidateAsync(dto);
+        if(!validationResult.IsValid)
+            return ValidationProblem(new ValidationProblemDetails(validationResult.ToDictionary()));
         var created = await _roomService.CreateAsync(dto);
         return CreatedAtAction(nameof(GetById), new {id = created.Id}, created);
     }

@@ -1,6 +1,8 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Booking.API.DTOs;
 using Booking.API.Services;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,9 +14,11 @@ namespace Booking.API.Controllers;
 public class BookingsController : ControllerBase
 {
     private readonly IBookingService _bookingService;
-    public BookingsController(IBookingService bookingService)
+    private readonly IValidator<CreateBookingDto> _validator;
+    public BookingsController(IBookingService bookingService, IValidator<CreateBookingDto> validator)
     {
         _bookingService = bookingService;
+        _validator = validator;
     }
 
     private int GetCurrentUserId() =>
@@ -23,6 +27,9 @@ public class BookingsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateBookingDto dto)
     {
+        var validationResult = await _validator.ValidateAsync(dto);
+        if (!validationResult.IsValid)
+            return ValidationProblem(new ValidationProblemDetails(validationResult.ToDictionary()));
         var (success, message, data) = await _bookingService.CreateBookingAsync(GetCurrentUserId(), dto);
         return success ? Ok(data) : BadRequest(new { message });
     }

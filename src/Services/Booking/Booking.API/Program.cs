@@ -3,6 +3,7 @@ using Booking.API.Clients;
 using Booking.API.Data;
 using Booking.API.Services;
 using Booking.API.Middleware;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -65,6 +66,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddHealthChecks();
+
+builder.Services.AddValidatorsFromAssemblyContaining<Booking.API.Validators.CreateBookingValidator>();
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();

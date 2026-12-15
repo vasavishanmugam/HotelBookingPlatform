@@ -2,10 +2,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Catalog.API.DTOs;
 
-public record CreateRoomDto(
-    [Required, MaxLength(10)] string RoomNumber, 
-    [Required, MaxLength(30)] string RoomType,
-    [Range(100, 100000)] decimal PricePerNight);
+public class CreateRoomDto
+{
+    public string RoomNumber { get; set; } = string.Empty;
+    public string RoomType { get; set; } = string.Empty;
+    public decimal PricePerNight { get; set; }
+    public bool IsAvailable { get; set; } = true;
+}
+
 
 public record UpdateRoomDto(
     [Required, MaxLength(10)] string RoomNumber,
