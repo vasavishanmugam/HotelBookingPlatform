@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Microsoft.Extensions.Caching.Distributed;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,6 +62,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:Key"]!))
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var cache = context.HttpContext.RequestServices.GetRequiredService<IDistributedCache>();
+                var token = context.HttpContext.Request.Headers.Authorization.ToString()
+                    .Replace("Bearer", "", StringComparison.OrdinalIgnoreCase).Trim();
+                
+                if (!string.IsNullOrWhiteSpace(token) && await cache.GetStringAsync($"revoked:{token}") is not null)
+                {
+                    context.Fail("Token has been logged out.");      
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -68,6 +83,12 @@ builder.Services.AddAuthorization();
 builder.Services.AddHealthChecks();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Booking.API.Validators.CreateBookingValidator>();
+
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = "127.0.0.1:6379,abortConnect=false";
+    options.InstanceName = "HotelPlatform_";
+});
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
