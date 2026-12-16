@@ -1,0 +1,69 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Booking.API.Data;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Booking.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class PaymentsController : ControllerBase
+{
+    private readonly BookingDbContext _context;
+    private readonly IConfiguration _config;
+
+    public PaymentsController(BookingDbContext context, IConfiguration config)
+    {
+        _context = context;
+        _config = config;
+    }
+
+    public record CreateOrderDto(int BookingId);
+    public record PaymentWehbookDto(string OrderId, string Status);
+
+    [Authorize]
+    [HttpPost("create-order")]
+    public async Task<IActionResult> CreateOrder([FromBody] CreateOrderDto dto)
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == dto.BookingId && b.UserId == userId);
+        if (booking is null || booking.Status == "Cancelled")
+            return NotFound(new {message = "Active booking not found." });
+
+        var orderId = $"order_{Guid.NewGuid():N}"[..16];
+        booking.PaymentOrderId = orderId;
+        await _context.SaveChangesAsync();
+
+        return Ok(new {orderId, amount = booking.TotalPrice, currency = "INR"});        
+    }
+
+    [AllowAnonymous]
+    [HttpPost("webhook")]
+    public async Task<IActionResult> Webhook([FromBody] PaymentWehbookDto dto, [FromHeader(Name = "X-Payment-Signature")] string ? signature)
+    {
+        var secret = _config["Payments:WebhookSecret"]!;
+        var payload = $"{dto.OrderId}|{dto.Status}";
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+        var expectedSignature = Convert.ToHexStringLower(hmac.ComputeHash(Encoding.UTF8.GetBytes(payload)));
+
+        if (string.IsNullOrEmpty(signature) || !CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(signature.ToLowerInvariant()),
+            Encoding.UTF8.GetBytes(expectedSignature)))
+        {
+            return Unauthorized(new {message = "Invalid webhook signature."});
+        }        
+
+        var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.PaymentOrderId == dto.OrderId);
+        if (booking is null) return NotFound(new { message = "Order not found."});
+
+        if (booking.PaymentStatus == "Paid")
+            return Ok(new {message = "Already processed (idempotent)."});
+
+        booking.PaymentStatus = dto.Status.Equals("paid", StringComparison.OrdinalIgnoreCase) ? "Paid" : "Failed";
+        await _context.SaveChangesAsync();
+        return Ok(new {booking.Id, booking.PaymentOrderId, booking.PaymentStatus});
+    }
+}
