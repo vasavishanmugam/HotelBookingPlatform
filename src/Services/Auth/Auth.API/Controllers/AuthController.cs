@@ -1,6 +1,9 @@
 using Auth.API.DTOs;
 using Auth.API.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Caching.Distributed;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace Auth.API.Controllers;
 
@@ -9,10 +12,12 @@ namespace Auth.API.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
+    private readonly IDistributedCache _cache;
 
-    public AuthController(AuthService authService)
+    public AuthController(AuthService authService, IDistributedCache cache)
     {
         _authService = authService;
+        _cache = cache;
     }
 
     [HttpPost("register")]
@@ -27,5 +32,23 @@ public class AuthController : ControllerBase
     {
         var result = await _authService.LoginAsync(dto);
         return result is null ? Unauthorized(new { message = "Invalid email or password." }) : Ok(result);
+    }
+
+        [Authorize]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
+    {
+        var token = Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.OrdinalIgnoreCase).Trim();
+        if (string.IsNullOrEmpty(token)) return BadRequest();
+
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
+        var remaining = jwt.ValidTo - DateTime.UtcNow;
+
+        await _cache.SetStringAsync($"revoked:{token}", "true", new DistributedCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = remaining > TimeSpan.Zero ? remaining : TimeSpan.FromMinutes(1)
+        });
+
+        return Ok(new { message = "Logged out successfully. Token revoked." });
     }
 }
