@@ -25,6 +25,7 @@ export default function MyBookingsPage() {
     mutationFn: (id: number) => cancelBooking(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+      setActiveBill(null);
     },
   });
 
@@ -127,7 +128,6 @@ export default function MyBookingsPage() {
                 </div>
               </div>
 
-              {/* Inline Room Service Order Form */}
               {orderBookingId === b.id && (
                 <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row gap-2">
                   <input
@@ -161,7 +161,6 @@ export default function MyBookingsPage() {
                 </div>
               )}
 
-              {/* Itemized Bill */}
               {activeBill && activeBill.id === b.id && (
                 <div className="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm">
                   <div className="flex justify-between items-center mb-2">
@@ -170,6 +169,10 @@ export default function MyBookingsPage() {
                       className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                         activeBill.paymentStatus === "Paid"
                           ? "bg-green-100 text-green-700"
+                          : activeBill.paymentStatus === "Cancelled"
+                          ? "bg-gray-200 text-gray-700"
+                          : activeBill.paymentStatus === "Refund Pending"
+                          ? "bg-blue-100 text-blue-700"
                           : "bg-yellow-100 text-yellow-700"
                       }`}
                     >

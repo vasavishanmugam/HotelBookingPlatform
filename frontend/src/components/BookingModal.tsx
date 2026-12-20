@@ -1,25 +1,39 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { createBooking } from "../api/bookingsApi";
 import type { Room } from "../types/room";
-import { useNavigate } from "react-router-dom";
 
 interface Props {
   room: Room;
   onClose: () => void;
 }
 
+function addDays(dateStr: string, days: number): string {
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split("T")[0];
+}
+
 export default function BookingModal({ room, onClose }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
-  const dayAfter = new Date(Date.now() + 2 * 86400000).toISOString().split("T")[0];
+  const today = new Date().toISOString().split("T")[0];
+  const tomorrow = addDays(today, 1);
+  const dayAfter = addDays(today, 2);
 
   const [checkInDate, setCheckInDate] = useState(tomorrow);
   const [checkOutDate, setCheckOutDate] = useState(dayAfter);
   const [error, setError] = useState("");
+
+  const handleCheckInChange = (newCheckIn: string) => {
+    setCheckInDate(newCheckIn);
+    if (newCheckIn) {
+      setCheckOutDate(addDays(newCheckIn, 1));
+    }
+  };
 
   const nights =
     checkInDate && checkOutDate
@@ -91,8 +105,9 @@ export default function BookingModal({ room, onClose }: Props) {
             <input
               type="date"
               required
+              min={today}
               value={checkInDate}
-              onChange={(e) => setCheckInDate(e.target.value)}
+              onChange={(e) => handleCheckInChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
@@ -104,6 +119,7 @@ export default function BookingModal({ room, onClose }: Props) {
             <input
               type="date"
               required
+              min={checkInDate ? addDays(checkInDate, 1) : today}
               value={checkOutDate}
               onChange={(e) => setCheckOutDate(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
