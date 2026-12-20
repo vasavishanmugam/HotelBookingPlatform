@@ -2,6 +2,10 @@ import { useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { BedDouble, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { searchRooms } from "../api/roomsApi";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import BookingModal from "../components/BookingModal";
+import type { Room } from "../types/room";
 
 const ROOM_TYPES = ["", "Standard", "Deluxe", "Suite", "Executive Suite"];
 
@@ -12,6 +16,9 @@ export default function RoomsPage() {
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [sortBy, setSortBy] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const pageSize = 6;
 
   const queryParams = {
@@ -181,7 +188,14 @@ export default function RoomsPage() {
                   <button
                     disabled={!room.isAvailable}
                     className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-                  >
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        navigate("/login");
+                        return;
+                      }
+                      setSelectedRoom(room);
+                    }}
+                    >
                     Book Now
                   </button>
                 </div>
@@ -212,6 +226,9 @@ export default function RoomsPage() {
             </div>
           )}
         </>
+      )}
+      {selectedRoom && (
+        <BookingModal room={selectedRoom} onClose={() => setSelectedRoom(null)}/>
       )}
     </div>
   );
