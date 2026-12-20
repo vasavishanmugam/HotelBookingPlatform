@@ -76,6 +76,7 @@ public class BookingsController : ControllerBase
 
         context.RoomServiceOrders.Add(order);
         booking.TotalPrice += dto.Price;
+        booking.PaymentStatus = "Pending";
         await context.SaveChangesAsync();
 
         return Ok(new { order, updatedTotalPrice = booking.TotalPrice });
