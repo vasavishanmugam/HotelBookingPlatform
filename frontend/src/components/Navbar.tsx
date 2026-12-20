@@ -50,6 +50,11 @@ export default function Navbar() {
           {isAuthenticated ? (
             <>
               <Link to="/my-bookings" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">My Bookings</Link>
+              {user?.role === "Admin" && (
+                <Link to="/admin" className="text-indigo-600 hover:text-indigo-700 font-semibold text-sm">
+                  Admin
+                </Link>
+              )}
               <div className="hidden sm:flex items-center gap-2.5">
                 <button
                   type="button"
