@@ -49,6 +49,7 @@ export default function Navbar() {
           </Link>
           {isAuthenticated ? (
             <>
+              <Link to="/my-bookings" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">My Bookings</Link>
               <div className="hidden sm:flex items-center gap-2.5">
                 <button
                   type="button"

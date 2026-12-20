@@ -96,12 +96,13 @@ public class BookingService : IBookingService
     }
 
 
-    public async Task<bool> CancelBookingAsync(int bookingId, int userId)
+        public async Task<bool> CancelBookingAsync(int bookingId, int userId)
     {
         var booking = await _context.Bookings.FirstOrDefaultAsync(b => b.Id == bookingId && b.UserId == userId);
         if (booking is null) return false;
 
         booking.Status = "Cancelled";
+        booking.PaymentStatus = booking.PaymentStatus == "Paid" ? "Refund Pending" : "Cancelled";
         await _context.SaveChangesAsync();
         return true;
     }
