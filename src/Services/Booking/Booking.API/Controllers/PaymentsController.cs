@@ -66,4 +66,34 @@ public class PaymentsController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(new {booking.Id, booking.PaymentOrderId, booking.PaymentStatus});
     }
+
+        public record SandboxConfirmDto(string OrderId, string Method);
+
+    [Authorize]
+    [HttpPost("sandbox-confirm")]
+    public async Task<IActionResult> ConfirmSandboxPayment([FromBody] SandboxConfirmDto dto)
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var booking = await _context.Bookings
+            .FirstOrDefaultAsync(b => b.PaymentOrderId == dto.OrderId && b.UserId == userId);
+
+        if (booking is null || booking.Status == "Cancelled")
+            return NotFound(new { message = "Active payment order not found." });
+
+        if (booking.PaymentStatus == "Paid")
+            return Ok(new { booking.Id, booking.PaymentOrderId, booking.PaymentStatus, message = "Already paid." });
+
+        booking.PaymentStatus = "Paid";
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            booking.Id,
+            booking.PaymentOrderId,
+            booking.PaymentStatus,
+            method = dto.Method,
+            amount = booking.TotalPrice
+        });
+    }
+
 }

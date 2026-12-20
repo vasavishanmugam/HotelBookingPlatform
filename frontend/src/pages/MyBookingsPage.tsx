@@ -9,12 +9,17 @@ import {
 } from "../api/bookingsApi";
 import type { BookingBill } from "../types/booking";
 
+import { CreditCard } from "lucide-react";
+import PaymentModal from "../components/PaymentModal";
+
+
 export default function MyBookingsPage() {
   const queryClient = useQueryClient();
   const [activeBill, setActiveBill] = useState<BookingBill | null>(null);
   const [orderBookingId, setOrderBookingId] = useState<number | null>(null);
   const [itemName, setItemName] = useState("Breakfast Combo");
   const [itemPrice, setItemPrice] = useState("500");
+  const [payTarget, setPayTarget] = useState<{ id: number; amount: number } | null>(null);
 
   const { data: bookings, isLoading, isError } = useQuery({
     queryKey: ["my-bookings"],
@@ -197,11 +202,34 @@ export default function MyBookingsPage() {
                     <span>Grand Total</span>
                     <span>₹{activeBill.totalPrice.toLocaleString("en-IN")}</span>
                   </div>
+                  {activeBill.paymentStatus === "Pending" && (
+                    <button
+                      onClick={() =>
+                        setPayTarget({ id: activeBill.id, amount: activeBill.totalPrice })
+                      }
+                      className="mt-3 w-full flex items-center justify-center gap-2 bg-green-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-green-700"
+                    >
+                      <CreditCard className="w-4 h-4" /> Pay Now (₹
+                      {activeBill.totalPrice.toLocaleString("en-IN")})
+                    </button>
+                  )}
                 </div>
               )}
             </div>
           ))}
         </div>
+      )}
+      {payTarget && (
+        <PaymentModal
+          bookingId={payTarget.id}
+          amount={payTarget.amount}
+          onClose={() => setPayTarget(null)}
+          onSuccess={async () => {
+            queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+            const updatedBill = await getBookingBill(payTarget.id);
+            setActiveBill(updatedBill);
+          }}
+        />
       )}
     </div>
   );
