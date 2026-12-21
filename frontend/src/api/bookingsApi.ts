@@ -1,5 +1,6 @@
 import axiosClient from "./axiosClient";
 import type { Booking, BookingBill, CreateBookingRequest } from "../types/booking";
+import type { RoomServiceOrder } from "../types/booking";
 
 export async function createBooking(data: CreateBookingRequest): Promise<Booking> {
   const res = await axiosClient.post<Booking>("/bookings", data);
@@ -29,5 +30,22 @@ export async function orderRoomService(
 
 export async function getBookingBill(bookingId: number): Promise<BookingBill> {
   const res = await axiosClient.get<BookingBill>(`/bookings/${bookingId}/bill`);
+  return res.data;
+}
+
+export async function getAllRoomServiceOrders(): Promise<RoomServiceOrder[]> {
+  const res = await axiosClient.get<RoomServiceOrder[]>("/bookings/room-service/all");
+  return res.data;
+}
+
+export async function updateRoomServiceStatus(
+  bookingId: number,
+  orderId: number,
+  status: "Pending" | "Preparing" | "Delivered"
+): Promise<RoomServiceOrder> {
+  const res = await axiosClient.patch<RoomServiceOrder>(
+    `/bookings/${bookingId}/room-service/${orderId}/status`,
+    { status }
+  );
   return res.data;
 }
