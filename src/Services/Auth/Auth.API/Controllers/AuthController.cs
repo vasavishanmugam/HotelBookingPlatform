@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Caching.Distributed;
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Auth.API.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Auth.API.Controllers;
 
@@ -50,5 +53,38 @@ public class AuthController : ControllerBase
         });
 
         return Ok(new { message = "Logged out successfully. Token revoked." });
+    }
+
+    public record updateProfileDto(string FullName);
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> GetProfile([FromServices] AuthDbContext context)
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var user = await context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        if (user is null) return NotFound();
+
+        return Ok(new {userId, user.FullName, user.Email, user.Role});
+    }
+
+    [Authorize]
+    [HttpPut("me")]
+    public async Task<IActionResult> UpdateProfile(
+        [FromBody] updateProfileDto dto,
+        [FromServices] AuthDbContext context
+    )
+    {
+        if (string.IsNullOrWhiteSpace(dto.FullName) || dto.FullName.Trim().Length < 2)
+            return BadRequest(new { message = "ull name must be at least 2 characters."});
+        
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var user = await context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        if (user is null) return NotFound();
+
+        user.FullName = dto.FullName.Trim();
+        await context.SaveChangesAsync();
+
+        return Ok(new {user.Id, user.FullName, user.Email, user.Role});
     }
 }

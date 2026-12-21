@@ -9,6 +9,7 @@ interface AuthContextType {
   login: (data: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
+  updateUserName: (newName: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -66,8 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const updateUserName = (newName: string) => {
+    setUser((prev) => (prev ? { ...prev, name: newName}: prev));
+  }
+
   return (
-    <AuthContext.Provider value={{ user, token, isAuthenticated: !!token, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, isAuthenticated: !!token, login, register, logout, updateUserName }}>
       {children}
     </AuthContext.Provider>
   );

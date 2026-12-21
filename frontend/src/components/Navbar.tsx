@@ -78,10 +78,10 @@ export default function Navbar() {
                   onChange={handleImageChange}
                   className="hidden"
                 />
-                <div className="flex flex-col leading-tight">
+                <Link to="/profile" className="flex flex-col leading-tight hover:opacity-80">
                   <span className="text-sm font-medium text-gray-800">{user?.name}</span>
                   <span className="text-xs text-indigo-600 font-medium">{user?.role}</span>
-                </div>
+                </Link>
               </div>
               <button
                 onClick={handleLogout}
