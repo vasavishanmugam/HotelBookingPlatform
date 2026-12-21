@@ -6,6 +6,8 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Catalog.API.Hubs;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Catalog.API.Controllers;
 
@@ -32,30 +34,37 @@ public class RoomsController : ControllerBase
         return room is null ? NotFound() : Ok(room);
     }
 
-    [HttpPost]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Create(CreateRoomDto dto)
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody]CreateRoomDto dto, [FromServices] IHubContext<RoomHub> hub)
     {
         var validationResult = await _createValidator.ValidateAsync(dto);
         if(!validationResult.IsValid)
             return ValidationProblem(new ValidationProblemDetails(validationResult.ToDictionary()));
         var created = await _roomService.CreateAsync(dto);
+        await hub.Clients.All.SendAsync("RoomsUpdated");
         return CreatedAtAction(nameof(GetById), new {id = created.Id}, created);
     }
 
-    [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Update(int id, UpdateRoomDto dto)
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdateRoomDto dto, [FromServices] IHubContext<RoomHub> hub)
     {
         var updated = await _roomService.UpdateAsync(id, dto);
+        if (!updated) return NotFound();
+    
+        await hub.Clients.All.SendAsync("RoomsUpdated");
         return updated ? NoContent() : NotFound();
     }
 
-    [HttpDelete("{id:int}")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Delete(int id)
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, [FromServices] IHubContext<RoomHub> hub)
     {
         var deleted = await _roomService.DeleteAsync(id);
+        if (!deleted) return NotFound();
+    
+        await hub.Clients.All.SendAsync("RoomsUpdated");
         return deleted ? NoContent() : NotFound();
     }
 

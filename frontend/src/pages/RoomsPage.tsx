@@ -6,10 +6,12 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import BookingModal from "../components/BookingModal";
 import type { Room } from "../types/room";
+import { useRoomHub } from "../hooks/useRoomHub";
 
 const ROOM_TYPES = ["", "Standard", "Deluxe", "Suite", "Executive Suite"];
 
 export default function RoomsPage() {
+  useRoomHub();
   const [roomType, setRoomType] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
