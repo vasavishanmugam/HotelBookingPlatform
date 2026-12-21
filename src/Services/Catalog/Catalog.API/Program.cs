@@ -8,7 +8,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.Extensions.Caching.Distributed;
+using Catalog.API.Hubs;
+
 var builder = WebApplication.CreateBuilder(args);
+
 
 // Add services to the container.
 
@@ -89,6 +92,8 @@ builder.Services.AddStackExchangeRedisCache(options =>
     options.InstanceName = "HotelPlatform_";
 });
 
+builder.Services.AddSignalR();
+
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
@@ -106,5 +111,5 @@ app.UseAuthorization();
 app.MapHealthChecks("/health");
 
 app.MapControllers();
-
+app.MapHub<RoomHub>("/hubs/rooms");
 app.Run();
