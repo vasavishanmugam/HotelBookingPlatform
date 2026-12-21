@@ -67,7 +67,7 @@ public class PaymentsController : ControllerBase
         return Ok(new {booking.Id, booking.PaymentOrderId, booking.PaymentStatus});
     }
 
-        public record SandboxConfirmDto(string OrderId, string Method);
+    public record SandboxConfirmDto(string OrderId, string Method);
 
     [Authorize]
     [HttpPost("sandbox-confirm")]
@@ -95,5 +95,4 @@ public class PaymentsController : ControllerBase
             amount = booking.TotalPrice
         });
     }
-
 }

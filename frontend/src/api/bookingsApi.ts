@@ -49,3 +49,10 @@ export async function updateRoomServiceStatus(
   );
   return res.data;
 }
+
+export async function getBookedRoomIds(checkIn: string, checkOut: string): Promise<number[]> {
+  const res = await axiosClient.get<number[]>("/bookings/booked-rooms", {
+    params: {checkIn, checkOut},
+  });
+  return res.data;
+}
