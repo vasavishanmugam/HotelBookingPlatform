@@ -29,7 +29,7 @@ public class BookingsController : ControllerBase
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateBookingDto dto)
+    public async Task<IActionResult> Create([FromBody] CreateBookingDto dto, [FromServices] IHubContext<RoomServiceHub> hub)
     {
         var validationResult = await _validator.ValidateAsync(dto);
         if (!validationResult.IsValid)
@@ -37,6 +37,8 @@ public class BookingsController : ControllerBase
 
         var (success, message, data) = await _bookingService.CreateBookingAsync(GetCurrentUserId(), dto);
         if (!success) return BadRequest(new { message });
+
+        await hub.Clients.All.SendAsync("RoomServiceUpdated", new {bookingId = data!.Id, orderId = 0, status = "Booked"});
 
         return Ok(data);
     }
@@ -49,9 +51,11 @@ public class BookingsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/cancel")]
-    public async Task<IActionResult> Cancel(int id)
+    public async Task<IActionResult> Cancel(int id, [FromServices] IHubContext<RoomServiceHub> hub)
     {
         var cancelled = await _bookingService.CancelBookingAsync(id, GetCurrentUserId());
+        if (cancelled)
+            await hub.Clients.All.SendAsync("RoomServiceUpdated", new {bookingId = id, orderId = 0, status = "Cancelled"});
         return cancelled ? NoContent() : NotFound();
     }
 
@@ -133,5 +137,28 @@ public class BookingsController : ControllerBase
             .OrderByDescending(o => o.Id)
             .ToListAsync();
         return Ok(orders);
+    }
+
+        [AllowAnonymous]
+    [HttpGet("booked-rooms")]
+    public async Task<IActionResult> GetBookedRooms([FromQuery] DateTime? checkIn, [FromQuery] DateTime? checkOut, [FromServices] BookingDbContext context)
+    {
+        var start = (checkIn ?? DateTime.UtcNow).Date;
+        var end = (checkOut ?? start.AddDays(1)).Date;
+
+        if (end <= start)
+            end = start.AddDays(1);
+        
+        var bookRoomsIds = await context.Bookings
+            .AsNoTracking()
+            .Where(b =>
+                b.Status != "Cancelled" && 
+                start < b.CheckOutDate.Date &&
+                end > b.CheckInDate.Date)
+            .Select(b => b.RoomId)
+            .Distinct()
+            .ToListAsync();
+        
+        return Ok(bookRoomsIds);
     }
 }
