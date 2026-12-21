@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Microsoft.Extensions.Caching.Distributed;
+using Booking.API.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -90,6 +91,8 @@ builder.Services.AddStackExchangeRedisCache(options =>
     options.InstanceName = "HotelPlatform_";
 });
 
+builder.Services.AddSignalR();
+
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
@@ -105,5 +108,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/health");
 app.MapControllers();
+app.MapHub<RoomServiceHub>("/hubs/room-service");
 
 app.Run();

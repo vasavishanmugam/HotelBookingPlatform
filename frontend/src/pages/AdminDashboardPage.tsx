@@ -9,6 +9,7 @@ import {
   type SaveRoomRequest,
 } from "../api/roomsApi";
 import type { Room } from "../types/room";
+import AdminRoomServicePanel from "../components/AdminRoomServicePanel";
 
 const ROOM_TYPES = ["Standard", "Deluxe", "Suite", "Executive Suite"];
 
@@ -281,6 +282,7 @@ export default function AdminDashboardPage() {
           </table>
         )}
       </div>
+      <AdminRoomServicePanel/>
     </div>
   );
 }

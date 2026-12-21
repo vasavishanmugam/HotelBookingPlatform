@@ -6,6 +6,8 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Booking.API.Hubs;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Booking.API.Controllers;
 
@@ -57,7 +59,8 @@ public class BookingsController : ControllerBase
     public async Task<IActionResult> OrderRoomService(
         int id,
         [FromBody] RoomServiceRequestDto dto,
-        [FromServices] BookingDbContext context)
+        [FromServices] BookingDbContext context,
+        IHubContext<RoomServiceHub> hub)
     {
         if (string.IsNullOrWhiteSpace(dto.ItemName) || dto.Price <= 0)
             return BadRequest(new { message = "Valid item name and positive price required." });
@@ -78,6 +81,7 @@ public class BookingsController : ControllerBase
         booking.TotalPrice += dto.Price;
         booking.PaymentStatus = "Pending";
         await context.SaveChangesAsync();
+        await hub.Clients.All.SendAsync("RoomServiceUpdated", new { bookingId = booking.Id, orderId = order.Id, status = order.Status });
 
         return Ok(new { order, updatedTotalPrice = booking.TotalPrice });
     }
@@ -107,13 +111,27 @@ public class BookingsController : ControllerBase
     public async Task<IActionResult> UpdateRoomServiceStatus(
         int id, int orderId,
         [FromBody] UpdateRoomServiceStatusDto dto,
-        [FromServices] BookingDbContext context)
+        [FromServices] BookingDbContext context,
+        IHubContext<RoomServiceHub> hub)
     {
         var order = await context.RoomServiceOrders.FirstOrDefaultAsync(o => o.Id == orderId && o.BookingId == id);
         if (order is null) return NotFound();
 
         order.Status = dto.Status;
         await context.SaveChangesAsync();
+                await hub.Clients.All.SendAsync("RoomServiceUpdated", new { bookingId = id, orderId = order.Id, status = order.Status });
         return Ok(order);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpGet("room-service/all")]
+    public async Task<IActionResult> GetAllRoomServiceOrders([FromServices] BookingDbContext context)
+    {
+        var orders = await context.RoomServiceOrders
+            .AsNoTracking()
+            .Where(o => context.Bookings.Any(b => b.Id == o.BookingId && b.Status != "Cancelled"))
+            .OrderByDescending(o => o.Id)
+            .ToListAsync();
+        return Ok(orders);
     }
 }

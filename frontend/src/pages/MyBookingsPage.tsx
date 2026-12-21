@@ -8,14 +8,21 @@ import {
   orderRoomService,
 } from "../api/bookingsApi";
 import type { BookingBill } from "../types/booking";
-
 import { CreditCard } from "lucide-react";
 import PaymentModal from "../components/PaymentModal";
-
+import { useRoomServiceHub } from "../hooks/useRoomServiceHub";
 
 export default function MyBookingsPage() {
   const queryClient = useQueryClient();
   const [activeBill, setActiveBill] = useState<BookingBill | null>(null);
+    useRoomServiceHub(async (evt) => {
+    queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+    if (activeBill && activeBill.id === evt.bookingId) {
+      const updated = await getBookingBill(evt.bookingId);
+      setActiveBill(updated);
+    }
+  });
+
   const [orderBookingId, setOrderBookingId] = useState<number | null>(null);
   const [itemName, setItemName] = useState("Breakfast Combo");
   const [itemPrice, setItemPrice] = useState("500");
