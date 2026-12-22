@@ -1,7 +1,17 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Camera, Hotel, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+
+const desktopNavClass = ({ isActive }: { isActive: boolean }) =>
+  isActive
+    ? "bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition"
+    : "text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-lg text-sm font-medium transition";
+
+const mobileNavClass = ({ isActive }: { isActive: boolean }) =>
+  isActive
+    ? "block px-3 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white"
+    : "block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50";
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
@@ -48,21 +58,21 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-5">
-          <Link to="/rooms" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">
+        <div className="hidden md:flex items-center gap-2">
+          <NavLink to="/rooms" className={desktopNavClass}>
             Rooms
-          </Link>
+          </NavLink>
           {isAuthenticated ? (
             <>
-              <Link to="/my-bookings" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">
+              <NavLink to="/my-bookings" className={desktopNavClass}>
                 My Bookings
-              </Link>
+              </NavLink>
               {user?.role === "Admin" && (
-                <Link to="/admin" className="text-indigo-600 hover:text-indigo-700 font-semibold text-sm">
+                <NavLink to="/admin" className={desktopNavClass}>
                   Admin
-                </Link>
+                </NavLink>
               )}
-              <div className="flex items-center gap-2.5 pl-2 border-l border-gray-200">
+              <div className="flex items-center gap-2.5 pl-3 ml-2 border-l border-gray-200">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -92,7 +102,7 @@ export default function Navbar() {
               </div>
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-1 text-red-600 hover:text-red-700 font-medium text-sm"
+                className="flex items-center gap-1 ml-2 text-red-600 hover:text-red-700 font-medium text-sm"
               >
                 <LogOut className="w-4 h-4" />
                 Logout
@@ -100,15 +110,12 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">
+              <NavLink to="/login" className={desktopNavClass}>
                 Login
-              </Link>
-              <Link
-                to="/register"
-                className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition"
-              >
+              </NavLink>
+              <NavLink to="/register" className={desktopNavClass}>
                 Register
-              </Link>
+              </NavLink>
             </>
           )}
         </div>
@@ -125,38 +132,38 @@ export default function Navbar() {
 
       {/* Mobile Dropdown */}
       {menuOpen && (
-        <div className="md:hidden border-t border-gray-200 bg-white px-4 py-3 space-y-2">
-          <Link to="/rooms" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+        <div className="md:hidden border-t border-gray-200 bg-white px-4 py-3 space-y-1.5">
+          <NavLink to="/rooms" onClick={closeMenu} className={mobileNavClass}>
             Rooms
-          </Link>
+          </NavLink>
           {isAuthenticated ? (
             <>
-              <Link to="/my-bookings" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+              <NavLink to="/my-bookings" onClick={closeMenu} className={mobileNavClass}>
                 My Bookings
-              </Link>
-              <Link to="/profile" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+              </NavLink>
+              <NavLink to="/profile" onClick={closeMenu} className={mobileNavClass}>
                 Profile ({user?.name} · {user?.role})
-              </Link>
+              </NavLink>
               {user?.role === "Admin" && (
-                <Link to="/admin" onClick={closeMenu} className="block py-2 text-sm font-semibold text-indigo-600">
+                <NavLink to="/admin" onClick={closeMenu} className={mobileNavClass}>
                   Admin Dashboard
-                </Link>
+                </NavLink>
               )}
               <button
                 onClick={handleLogout}
-                className="w-full text-left py-2 text-sm font-medium text-red-600 flex items-center gap-1.5"
+                className="w-full text-left px-3 py-2 text-sm font-medium text-red-600 flex items-center gap-1.5"
               >
                 <LogOut className="w-4 h-4" /> Logout
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+              <NavLink to="/login" onClick={closeMenu} className={mobileNavClass}>
                 Login
-              </Link>
-              <Link to="/register" onClick={closeMenu} className="block py-2 text-sm font-semibold text-indigo-600">
+              </NavLink>
+              <NavLink to="/register" onClick={closeMenu} className={mobileNavClass}>
                 Register
-              </Link>
+              </NavLink>
             </>
           )}
         </div>
