@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Camera, Hotel, LogOut, X } from "lucide-react";
+import { Camera, Hotel, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
@@ -47,13 +47,16 @@ export default function Navbar() {
           <span>HotelBooking</span>
         </Link>
 
+        {/* Desktop Nav */}
         <div className="hidden md:flex items-center gap-5">
           <Link to="/rooms" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">
             Rooms
           </Link>
           {isAuthenticated ? (
             <>
-              <Link to="/my-bookings" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">My Bookings</Link>
+              <Link to="/my-bookings" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">
+                My Bookings
+              </Link>
               {user?.role === "Admin" && (
                 <Link to="/admin" className="text-indigo-600 hover:text-indigo-700 font-semibold text-sm">
                   Admin
@@ -109,12 +112,15 @@ export default function Navbar() {
             </>
           )}
         </div>
-        
+
         {/* Mobile Hamburger */}
-        <button onClick={() => setMenuOpen((o) => !o)}
-          className="md:hidden p-2 text-gray-700 hover:bg-gray-100 rounded-lg" aria-label="Toggle menu">
-            {menuOpen ? <X className="w-5 h-5" /> : <menu className="w-5 h-5" />}
-          </button>
+        <button
+          onClick={() => setMenuOpen((o) => !o)}
+          className="md:hidden p-2 text-gray-700 hover:bg-gray-100 rounded-lg"
+          aria-label="Toggle menu"
+        >
+          {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
       </div>
 
       {/* Mobile Dropdown */}
@@ -125,28 +131,34 @@ export default function Navbar() {
           </Link>
           {isAuthenticated ? (
             <>
-            <Link to="my-bookings" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
-              Profile ({user?.name} · {user?.role})
-            </Link>
-            {user?.role == "Admin" && (
-              <Link to="/admin" onClick={closeMenu} className="block py-2 text-sm font-semibold text-indigo-600">
-                Admin Dashboard
+              <Link to="/my-bookings" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+                My Bookings
               </Link>
-            )}
-            <button onClick={handleLogout} className="w-full text-left py-2 text-sm font-medium text-red-600 flex items-centeer fap-1.5">
-              <LogOut className="w-4 h-4"/> Logout
-            </button>
+              <Link to="/profile" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+                Profile ({user?.name} · {user?.role})
+              </Link>
+              {user?.role === "Admin" && (
+                <Link to="/admin" onClick={closeMenu} className="block py-2 text-sm font-semibold text-indigo-600">
+                  Admin Dashboard
+                </Link>
+              )}
+              <button
+                onClick={handleLogout}
+                className="w-full text-left py-2 text-sm font-medium text-red-600 flex items-center gap-1.5"
+              >
+                <LogOut className="w-4 h-4" /> Logout
+              </button>
             </>
-            ) : (
-              <>
-                <Link to="/login" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
-                  Login
-                </Link>
-                <Link to="/register" onClick={closeMenu} className="block py-2 text-sm font-semibold text-indigo-600">
-                  Register
-                </Link>
-              </>
-            )}
+          ) : (
+            <>
+              <Link to="/login" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+                Login
+              </Link>
+              <Link to="/register" onClick={closeMenu} className="block py-2 text-sm font-semibold text-indigo-600">
+                Register
+              </Link>
+            </>
+          )}
         </div>
       )}
     </nav>
