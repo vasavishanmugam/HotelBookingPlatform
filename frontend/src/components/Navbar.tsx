@@ -1,12 +1,23 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Camera, Hotel, LogOut } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Camera, Hotel, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+
+const desktopNavClass = ({ isActive }: { isActive: boolean }) =>
+  isActive
+    ? "bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition"
+    : "text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-lg text-sm font-medium transition";
+
+const mobileNavClass = ({ isActive }: { isActive: boolean }) =>
+  isActive
+    ? "block px-3 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white"
+    : "block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50";
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const storageKey = user?.email ? `avatar_${user.email}` : "";
   const [avatar, setAvatar] = useState<string | null>(() =>
@@ -32,30 +43,36 @@ export default function Navbar() {
   const handleLogout = async () => {
     await logout();
     setAvatar(null);
+    setMenuOpen(false);
     navigate("/login");
   };
 
+  const closeMenu = () => setMenuOpen(false);
+
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-200">
+    <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 text-indigo-600 font-bold text-xl">
+        <Link to="/" onClick={closeMenu} className="flex items-center gap-2 text-indigo-600 font-bold text-xl">
           <Hotel className="w-6 h-6" />
           <span>HotelBooking</span>
         </Link>
 
-        <div className="flex items-center gap-4">
-          <Link to="/rooms" className="text-gray-700 hover:text-indigo-600 font-medium">
+        {/* Desktop Nav */}
+        <div className="hidden md:flex items-center gap-2">
+          <NavLink to="/rooms" className={desktopNavClass}>
             Rooms
-          </Link>
+          </NavLink>
           {isAuthenticated ? (
             <>
-              <Link to="/my-bookings" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">My Bookings</Link>
+              <NavLink to="/my-bookings" className={desktopNavClass}>
+                My Bookings
+              </NavLink>
               {user?.role === "Admin" && (
-                <Link to="/admin" className="text-indigo-600 hover:text-indigo-700 font-semibold text-sm">
+                <NavLink to="/admin" className={desktopNavClass}>
                   Admin
-                </Link>
+                </NavLink>
               )}
-              <div className="hidden sm:flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 pl-3 ml-2 border-l border-gray-200">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -85,7 +102,7 @@ export default function Navbar() {
               </div>
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-1 text-red-600 hover:text-red-700 font-medium text-sm"
+                className="flex items-center gap-1 ml-2 text-red-600 hover:text-red-700 font-medium text-sm"
               >
                 <LogOut className="w-4 h-4" />
                 Logout
@@ -93,19 +110,64 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="text-gray-700 hover:text-indigo-600 font-medium">
+              <NavLink to="/login" className={desktopNavClass}>
                 Login
-              </Link>
-              <Link
-                to="/register"
-                className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition"
-              >
+              </NavLink>
+              <NavLink to="/register" className={desktopNavClass}>
                 Register
-              </Link>
+              </NavLink>
             </>
           )}
         </div>
+
+        {/* Mobile Hamburger */}
+        <button
+          onClick={() => setMenuOpen((o) => !o)}
+          className="md:hidden p-2 text-gray-700 hover:bg-gray-100 rounded-lg"
+          aria-label="Toggle menu"
+        >
+          {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
       </div>
+
+      {/* Mobile Dropdown */}
+      {menuOpen && (
+        <div className="md:hidden border-t border-gray-200 bg-white px-4 py-3 space-y-1.5">
+          <NavLink to="/rooms" onClick={closeMenu} className={mobileNavClass}>
+            Rooms
+          </NavLink>
+          {isAuthenticated ? (
+            <>
+              <NavLink to="/my-bookings" onClick={closeMenu} className={mobileNavClass}>
+                My Bookings
+              </NavLink>
+              <NavLink to="/profile" onClick={closeMenu} className={mobileNavClass}>
+                Profile ({user?.name} · {user?.role})
+              </NavLink>
+              {user?.role === "Admin" && (
+                <NavLink to="/admin" onClick={closeMenu} className={mobileNavClass}>
+                  Admin Dashboard
+                </NavLink>
+              )}
+              <button
+                onClick={handleLogout}
+                className="w-full text-left px-3 py-2 text-sm font-medium text-red-600 flex items-center gap-1.5"
+              >
+                <LogOut className="w-4 h-4" /> Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" onClick={closeMenu} className={mobileNavClass}>
+                Login
+              </NavLink>
+              <NavLink to="/register" onClick={closeMenu} className={mobileNavClass}>
+                Register
+              </NavLink>
+            </>
+          )}
+        </div>
+      )}
     </nav>
   );
 }
