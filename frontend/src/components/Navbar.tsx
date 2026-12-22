@@ -1,12 +1,13 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Camera, Hotel, LogOut } from "lucide-react";
+import { Camera, Hotel, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const storageKey = user?.email ? `avatar_${user.email}` : "";
   const [avatar, setAvatar] = useState<string | null>(() =>
@@ -32,30 +33,36 @@ export default function Navbar() {
   const handleLogout = async () => {
     await logout();
     setAvatar(null);
+    setMenuOpen(false);
     navigate("/login");
   };
 
+  const closeMenu = () => setMenuOpen(false);
+
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-200">
+    <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 text-indigo-600 font-bold text-xl">
+        <Link to="/" onClick={closeMenu} className="flex items-center gap-2 text-indigo-600 font-bold text-xl">
           <Hotel className="w-6 h-6" />
           <span>HotelBooking</span>
         </Link>
 
-        <div className="flex items-center gap-4">
-          <Link to="/rooms" className="text-gray-700 hover:text-indigo-600 font-medium">
+        {/* Desktop Nav */}
+        <div className="hidden md:flex items-center gap-5">
+          <Link to="/rooms" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">
             Rooms
           </Link>
           {isAuthenticated ? (
             <>
-              <Link to="/my-bookings" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">My Bookings</Link>
+              <Link to="/my-bookings" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">
+                My Bookings
+              </Link>
               {user?.role === "Admin" && (
                 <Link to="/admin" className="text-indigo-600 hover:text-indigo-700 font-semibold text-sm">
                   Admin
                 </Link>
               )}
-              <div className="hidden sm:flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 pl-2 border-l border-gray-200">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -93,7 +100,7 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="text-gray-700 hover:text-indigo-600 font-medium">
+              <Link to="/login" className="text-gray-700 hover:text-indigo-600 font-medium text-sm">
                 Login
               </Link>
               <Link
@@ -105,7 +112,55 @@ export default function Navbar() {
             </>
           )}
         </div>
+
+        {/* Mobile Hamburger */}
+        <button
+          onClick={() => setMenuOpen((o) => !o)}
+          className="md:hidden p-2 text-gray-700 hover:bg-gray-100 rounded-lg"
+          aria-label="Toggle menu"
+        >
+          {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
       </div>
+
+      {/* Mobile Dropdown */}
+      {menuOpen && (
+        <div className="md:hidden border-t border-gray-200 bg-white px-4 py-3 space-y-2">
+          <Link to="/rooms" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+            Rooms
+          </Link>
+          {isAuthenticated ? (
+            <>
+              <Link to="/my-bookings" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+                My Bookings
+              </Link>
+              <Link to="/profile" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+                Profile ({user?.name} · {user?.role})
+              </Link>
+              {user?.role === "Admin" && (
+                <Link to="/admin" onClick={closeMenu} className="block py-2 text-sm font-semibold text-indigo-600">
+                  Admin Dashboard
+                </Link>
+              )}
+              <button
+                onClick={handleLogout}
+                className="w-full text-left py-2 text-sm font-medium text-red-600 flex items-center gap-1.5"
+              >
+                <LogOut className="w-4 h-4" /> Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" onClick={closeMenu} className="block py-2 text-sm font-medium text-gray-700">
+                Login
+              </Link>
+              <Link to="/register" onClick={closeMenu} className="block py-2 text-sm font-semibold text-indigo-600">
+                Register
+              </Link>
+            </>
+          )}
+        </div>
+      )}
     </nav>
   );
 }
