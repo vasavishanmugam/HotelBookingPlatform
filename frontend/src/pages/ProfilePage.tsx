@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { UserCheck } from "lucide-react";
 import axiosClient from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
+import axios from "axios";
 
 interface ProfileResponse {
   id: number;
@@ -48,8 +49,9 @@ export default function ProfilePage() {
       });
       updateUserName(res.data.fullName);
       toast.success("Profile updated successfully!");
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || "Failed to update profile.");
+    } catch (err: unknown) {
+      const msg = axios.isAxiosError(err) ? err.response?.data?.message : undefined;
+      toast.error(msg || "Failed to update profile.");
     } finally {
       setSaving(false);
     }
