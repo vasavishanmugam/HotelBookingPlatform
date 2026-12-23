@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Booking.API.Hubs;
 using Microsoft.AspNetCore.SignalR;
+using Hotel.Contracts;
+using MassTransit;
 
 namespace Booking.API.Controllers;
 
@@ -64,7 +66,8 @@ public class BookingsController : ControllerBase
         int id,
         [FromBody] RoomServiceRequestDto dto,
         [FromServices] BookingDbContext context,
-        IHubContext<RoomServiceHub> hub)
+        IHubContext<RoomServiceHub> hub,
+        [FromServices] IPublishEndpoint publishEndpoint)
     {
         if (string.IsNullOrWhiteSpace(dto.ItemName) || dto.Price <= 0)
             return BadRequest(new { message = "Valid item name and positive price required." });
@@ -86,6 +89,12 @@ public class BookingsController : ControllerBase
         booking.PaymentStatus = "Pending";
         await context.SaveChangesAsync();
         await hub.Clients.All.SendAsync("RoomServiceUpdated", new { bookingId = booking.Id, orderId = order.Id, status = order.Status });
+        await publishEndpoint.Publish(new RoomServiceOrderedEvent(
+            order.Id,
+            booking.Id,
+            order.ItemName,
+            order.Price,
+            DateTime.UtcNow));
 
         return Ok(new { order, updatedTotalPrice = booking.TotalPrice });
     }

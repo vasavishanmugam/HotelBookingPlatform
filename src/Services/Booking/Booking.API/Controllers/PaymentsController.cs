@@ -5,6 +5,8 @@ using Booking.API.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Hotel.Contracts;
+using MassTransit;
 
 namespace Booking.API.Controllers;
 
@@ -42,7 +44,9 @@ public class PaymentsController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("webhook")]
-    public async Task<IActionResult> Webhook([FromBody] PaymentWehbookDto dto, [FromHeader(Name = "X-Payment-Signature")] string ? signature)
+    public async Task<IActionResult> Webhook([FromBody] PaymentWehbookDto dto,
+    [FromHeader(Name = "X-Payment-Signature")] string ? signature,
+    [FromServices] IPublishEndpoint publishEndpoint)
     {
         var secret = _config["Payments:WebhookSecret"]!;
         var payload = $"{dto.OrderId}|{dto.Status}";
@@ -64,14 +68,26 @@ public class PaymentsController : ControllerBase
 
         booking.PaymentStatus = dto.Status.Equals("paid", StringComparison.OrdinalIgnoreCase) ? "Paid" : "Failed";
         await _context.SaveChangesAsync();
-        return Ok(new {booking.Id, booking.PaymentOrderId, booking.PaymentStatus});
+
+        if (booking.PaymentStatus == "Paid")
+        {
+            await publishEndpoint.Publish(new PaymentCompletedEvent(
+                booking.Id,
+                booking.PaymentOrderId ?? dto.OrderId,
+                booking.TotalPrice,
+                "Webhook",
+                DateTime.UtcNow));
+        }
+
+        return Ok(new { booking.Id, booking.PaymentOrderId, booking.PaymentStatus });
+
     }
 
     public record SandboxConfirmDto(string OrderId, string Method);
 
     [Authorize]
     [HttpPost("sandbox-confirm")]
-    public async Task<IActionResult> ConfirmSandboxPayment([FromBody] SandboxConfirmDto dto)
+    public async Task<IActionResult> ConfirmSandboxPayment([FromBody] SandboxConfirmDto dto, [FromServices] IPublishEndpoint publishEndpoint)
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var booking = await _context.Bookings
@@ -85,6 +101,12 @@ public class PaymentsController : ControllerBase
 
         booking.PaymentStatus = "Paid";
         await _context.SaveChangesAsync();
+                await publishEndpoint.Publish(new PaymentCompletedEvent(
+            booking.Id,
+            booking.PaymentOrderId ?? dto.OrderId,
+            booking.TotalPrice,
+            dto.Method,
+            DateTime.UtcNow));
 
         return Ok(new
         {

@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Microsoft.Extensions.Caching.Distributed;
 using Booking.API.Hubs;
+using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -92,6 +93,19 @@ builder.Services.AddStackExchangeRedisCache(options =>
 });
 
 builder.Services.AddSignalR();
+
+builder.Services.AddMassTransit(x =>
+{
+    x.UsingRabbitMq((context, cfg) =>
+    {
+        var host = builder.Configuration["RabbitMq:Host"] ?? "127.0.0.1";
+        cfg.Host(host, "/", h =>
+        {
+            h.Username(builder.Configuration["RabbitMq:Username"] ?? "guest");
+            h.Password(builder.Configuration["RabbitMq:Password"] ?? "guest");
+        });
+    });
+});
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();

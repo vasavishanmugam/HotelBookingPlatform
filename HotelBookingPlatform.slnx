@@ -13,6 +13,9 @@
   <Folder Name="/src/Services/Catalog/">
     <Project Path="src/Services/Catalog/Catalog.API/Catalog.API.csproj" />
   </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/Hotel.Contracts/Hotel.Contracts.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Booking.API.Tests/Booking.API.Tests.csproj" />
     <Project Path="tests/Catalog.API.Tests/Catalog.API.Tests.csproj" />
