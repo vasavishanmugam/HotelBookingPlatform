@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { CheckCircle2, CreditCard, Smartphone, X } from "lucide-react";
 import { confirmSandboxPayment, createPaymentOrder } from "../api/paymentsApi";
+import axios from "axios";
 
 interface Props {
   bookingId: number;
@@ -27,8 +28,9 @@ export default function PaymentModal({ bookingId, amount, onClose, onSuccess }: 
       onSuccess();
       setTimeout(onClose, 1200);
     },
-    onError: (err: any) => {
-      setError(err.response?.data?.message || "Payment failed. Please try again.");
+    onError: (err: unknown) => {
+      const msg = axios.isAxiosError(err) ? err.response?.data?.message : undefined;
+      setError(msg || "Payment failed. Please try again.");
     },
   });
 

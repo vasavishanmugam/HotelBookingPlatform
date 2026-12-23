@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createBooking } from "../api/bookingsApi";
 import type { Room } from "../types/room";
+import axios from "axios";
 
 interface Props {
   room: Room;
@@ -60,12 +61,11 @@ export default function BookingModal({ room, onClose }: Props) {
       onClose();
       navigate("/my-bookings");
     },
-    onError: (err: any) => {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        "Booking failed. Please check the selected dates.";
-      setError(msg);
+    onError: (err: unknown) => {
+     const msg = axios.isAxiosError(err)
+        ? err.response?.data?.message || err.response?.data?.detail
+        : undefined;
+      setError(msg || "Booking failed. Please check the selected dates.");
     },
   });
 

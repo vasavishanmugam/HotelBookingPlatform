@@ -9,8 +9,11 @@ export interface RoomServiceEvent {
 
 export function useRoomServiceHub(onUpdate: (evt: RoomServiceEvent) => void) {
   const callbackRef = useRef(onUpdate);
-  callbackRef.current = onUpdate;
 
+  useEffect(() => {
+    callbackRef.current = onUpdate;
+  }, [onUpdate]);
+  
   useEffect(() => {
     const apiBase = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
     const hubUrl = apiBase.replace(/\/api\/?$/, "") + "/hubs/room-service";

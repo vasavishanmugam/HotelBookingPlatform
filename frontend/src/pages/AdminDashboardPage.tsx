@@ -10,6 +10,7 @@ import {
 } from "../api/roomsApi";
 import type { Room } from "../types/room";
 import AdminRoomServicePanel from "../components/AdminRoomServicePanel";
+import axios from "axios";
 
 const ROOM_TYPES = ["Standard", "Deluxe", "Suite", "Executive Suite"];
 
@@ -46,18 +47,21 @@ export default function AdminDashboardPage() {
       setForm(emptyForm);
       setEditingId(null);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       setSuccess("");
-      const errors = err.response?.data?.errors;
-      if (errors) {
-        const firstMsg = Object.values(errors).flat().join(" ");
-        setError(firstMsg);
-      } else {
+      if (axios.isAxiosError(err)) {
+        const errors = err.response?.data?.errors;
+        if (errors) {
+          setError(Object.values(errors).flat().join(" "));
+          return;
+        }
         setError(
           err.response?.data?.message ||
             err.response?.data?.detail ||
             "Failed to save room. Check inputs and Admin permissions."
         );
+      } else {
+        setError("Failed to save room. Check inputs and Admin permissions.");
       }
     },
   });
