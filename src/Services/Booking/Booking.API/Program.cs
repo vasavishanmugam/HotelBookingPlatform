@@ -98,12 +98,24 @@ builder.Services.AddMassTransit(x =>
 {
     x.UsingRabbitMq((context, cfg) =>
     {
-        var host = builder.Configuration["RabbitMq:Host"] ?? "127.0.0.1";
-        cfg.Host(host, "/", h =>
+        var rabbitUrl = builder.Configuration["RabbitMQ:Url"];
+        if (!string.IsNullOrWhiteSpace(rabbitUrl))
         {
-            h.Username(builder.Configuration["RabbitMq:Username"] ?? "guest");
-            h.Password(builder.Configuration["RabbitMq:Password"] ?? "guest");
-        });
+            cfg.Host(new Uri(rabbitUrl));
+        }
+        else
+        {
+            var rabbitHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
+            var rabbitUser = builder.Configuration["RabbitMQ:Username"] ?? "guest";
+            var rabbitPass = builder.Configuration["RabbitMQ:Password"] ?? "guest";
+        
+            cfg.Host(rabbitHost, "/", h =>
+            {
+                h.Username(rabbitUser);
+                h.Password(rabbitPass);
+            });
+        }
+
     });
 });
 
