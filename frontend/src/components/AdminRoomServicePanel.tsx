@@ -4,6 +4,20 @@ import { useRoomServiceHub } from "../hooks/useRoomServiceHub";
 
 const STATUSES = ["Pending", "Preparing", "Delivered"] as const;
 
+function formatOrderDate(dateStr?: string) {
+  if (!dateStr) return "—";
+  const normalized = dateStr.endsWith("Z") || dateStr.includes("+") ? dateStr : `${dateStr}Z`;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function AdminRoomServicePanel() {
   const queryClient = useQueryClient();
 
@@ -50,6 +64,7 @@ export default function AdminRoomServicePanel() {
               <th className="px-4 py-3 font-medium">Booking #</th>
               <th className="px-4 py-3 font-medium">Item</th>
               <th className="px-4 py-3 font-medium">Price</th>
+              <th className="px-4 py-3 font-medium">Ordered At</th>
               <th className="px-4 py-3 font-medium">Status</th>
             </tr>
           </thead>
@@ -60,6 +75,9 @@ export default function AdminRoomServicePanel() {
                 <td className="px-4 py-3 font-medium text-gray-900">#{o.bookingId}</td>
                 <td className="px-4 py-3 text-gray-800">{o.itemName}</td>
                 <td className="px-4 py-3 font-medium">₹{o.price.toLocaleString("en-IN")}</td>
+                <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                  {formatOrderDate(o.orderedAt)}
+                </td>
                 <td className="px-4 py-3">
                   <div className="flex gap-1.5">
                     {STATUSES.map((st) => (

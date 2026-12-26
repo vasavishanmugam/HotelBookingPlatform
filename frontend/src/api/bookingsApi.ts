@@ -56,3 +56,8 @@ export async function getBookedRoomIds(checkIn: string, checkOut: string): Promi
   });
   return res.data;
 }
+
+export async function getAllBookings(): Promise<Booking[]> {
+  const res = await axiosClient.get<Booking[]>("/bookings/all");
+  return res.data;
+}

@@ -6,6 +6,7 @@ export interface Booking {
   checkOutDate: string;
   totalPrice: number;
   status: string;
+  paymentStatus?: string;
 }
 
 export interface CreateBookingRequest {
@@ -20,7 +21,7 @@ export interface RoomServiceOrder {
   itemName: string;
   price: number;
   status: string;
-  orderedAt: string;
+  orderedAt?: string;
 }
 
 export interface BookingBill {
