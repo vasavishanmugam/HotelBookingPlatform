@@ -9,28 +9,141 @@ services:
       - "1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
-    restart: unless-stopped
+    networks:
+      - hotel-net
 
   redis:
     image: redis:7-alpine
     container_name: hotel-redis
     ports:
       - "6379:6379"
-    volumes:
-      - redis_data:/data
-    restart: unless-stopped
+    networks:
+      - hotel-net
 
   rabbitmq:
     image: rabbitmq:3-management
     container_name: hotel-rabbitmq
     ports:
-      - "5672:5672"   # AMQP messaging port
-      - "15672:15672" # RabbitMQ Web Dashboard UI
+      - "5672:5672"
+      - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: "guest"
+      RABBITMQ_DEFAULT_PASS: "guest"
+    networks:
+      - hotel-net
 
+  auth-api:
+    build:
+      context: .
+      dockerfile: src/Services/Auth/Auth.API/Dockerfile
+    container_name: hotel-auth-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=HotelAuthDb;User Id=sa;Password=StrongPassword@123;TrustServerCertificate=True;"
+      ConnectionStrings__Redis: "redis:6379,abortConnect=false"
+    ports:
+      - "5196:8080"
+    depends_on:
+      - sqlserver
+      - redis
+    networks:
+      - hotel-net
+
+  catalog-api:
+    build:
+      context: .
+      dockerfile: src/Services/Catalog/Catalog.API/Dockerfile
+    container_name: hotel-catalog-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=HotelCatalogDb;User Id=sa;Password=StrongPassword@123;TrustServerCertificate=True;"
+      ConnectionStrings__Redis: "redis:6379,abortConnect=false"
+    ports:
+      - "5128:8080"
+    depends_on:
+      - sqlserver
+      - redis
+    networks:
+      - hotel-net
+
+  booking-api:
+    build:
+      context: .
+      dockerfile: src/Services/Booking/Booking.API/Dockerfile
+    container_name: hotel-booking-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=HotelBookingDb;User Id=sa;Password=StrongPassword@123;TrustServerCertificate=True;"
+      ConnectionStrings__Redis: "redis:6379,abortConnect=false"
+      RabbitMQ__Host: "rabbitmq"
+      RabbitMQ__Username: "guest"
+      RabbitMQ__Password: "guest"
+      # Check Booking.API/appsettings.json & update this key if named differently!
+      ServiceUrls__CatalogApi: "http://catalog-api:8080"
+    ports:
+      - "5019:8080"
+    depends_on:
+      - sqlserver
+      - redis
+      - rabbitmq
+      - catalog-api
+    networks:
+      - hotel-net
+
+  notification-api:
+    build:
+      context: .
+      dockerfile: src/Services/Notification/Notification.API/Dockerfile
+    container_name: hotel-notification-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      RabbitMQ__Host: "rabbitmq"
+      RabbitMQ__Username: "guest"
+      RabbitMQ__Password: "guest"
+    ports:
+      - "5025:8080"
+    depends_on:
+      - rabbitmq
+    networks:
+      - hotel-net
+
+  apigateway:
+    build:
+      context: .
+      dockerfile: src/Gateway/ApiGateway/Dockerfile
+    container_name: hotel-apigateway
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      # Match exact cluster/destination names in ApiGateway/appsettings.json!
+      ReverseProxy__Clusters__auth-cluster__Destinations__destination1__Address: "http://auth-api:8080"
+      ReverseProxy__Clusters__catalog-cluster__Destinations__destination1__Address: "http://catalog-api:8080"
+      ReverseProxy__Clusters__booking-cluster__Destinations__destination1__Address: "http://booking-api:8080"
+    ports:
+      - "5000:8080"
+    depends_on:
+      - auth-api
+      - catalog-api
+      - booking-api
+    networks:
+      - hotel-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: "http://localhost:5000/api"
+    container_name: hotel-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - apigateway
+    networks:
+      - hotel-net
 
 volumes:
   sqlserver_data:
-  redis_data:
+
+networks:
+  hotel-net:
+    driver: bridge
