@@ -38,9 +38,11 @@ builder.Services.AddHealthChecks();
 
 builder.Services.AddStackExchangeRedisCache(options =>
 {
-    options.Configuration = "127.0.0.1:6379,abortConnect=false";
+    options.Configuration = builder.Configuration.GetConnectionString("Redis")
+                            ?? "127.0.0.1:6379,abortConnect=false";
     options.InstanceName = "HotelPlatform_";
 });
+
 
 var jwtKey = builder.Configuration["JwtSettings:Key"]!;
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
