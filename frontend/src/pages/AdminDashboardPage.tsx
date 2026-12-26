@@ -11,6 +11,7 @@ import {
 import type { Room } from "../types/room";
 import AdminRoomServicePanel from "../components/AdminRoomServicePanel";
 import axios from "axios";
+import AdminBookingsPanel from "../components/AdminBookingsPanel";
 
 const ROOM_TYPES = ["Standard", "Deluxe", "Suite", "Executive Suite"];
 
@@ -286,7 +287,9 @@ export default function AdminDashboardPage() {
           </table>
         )}
       </div>
-      <AdminRoomServicePanel/>
+      <AdminBookingsPanel />
+      <AdminRoomServicePanel />
+
     </div>
   );
 }

@@ -148,6 +148,17 @@ public class BookingsController : ControllerBase
         return Ok(orders);
     }
 
+    [Authorize(Roles = "Admin")]
+    [HttpGet("all")]
+    public async Task<IActionResult> GetAllBookings([FromServices] BookingDbContext context)
+    {
+        var bookings = await context.Bookings
+            .AsNoTracking()
+            .OrderByDescending(b => b.Id)
+            .ToListAsync();
+        return Ok(bookings);
+    }
+
         [AllowAnonymous]
     [HttpGet("booked-rooms")]
     public async Task<IActionResult> GetBookedRooms([FromQuery] DateTime? checkIn, [FromQuery] DateTime? checkOut, [FromServices] BookingDbContext context)
