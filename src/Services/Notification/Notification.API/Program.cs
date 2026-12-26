@@ -12,15 +12,23 @@ builder.Services.AddMassTransit(x =>
 
     x.UsingRabbitMq((context, cfg) =>
     {
-        var rabbitHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
-        var rabbitUser = builder.Configuration["RabbitMQ:Username"] ?? "guest";
-        var rabbitPass = builder.Configuration["RabbitMQ:Password"] ?? "guest";
-
-        cfg.Host(rabbitHost, "/", h =>
+                var rabbitUrl = builder.Configuration["RabbitMQ:Url"];
+        if (!string.IsNullOrWhiteSpace(rabbitUrl))
         {
-            h.Username(rabbitUser);
-            h.Password(rabbitPass);
-        });
+            cfg.Host(new Uri(rabbitUrl));
+        }
+        else
+        {
+            var rabbitHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
+            var rabbitUser = builder.Configuration["RabbitMQ:Username"] ?? "guest";
+            var rabbitPass = builder.Configuration["RabbitMQ:Password"] ?? "guest";
+
+            cfg.Host(rabbitHost, "/", h =>
+            {
+                h.Username(rabbitUser);
+                h.Password(rabbitPass);
+            });
+        }
 
         // Temporary failure vantha 3 times retry pannum (5s gap)
         cfg.UseMessageRetry(r => r.Interval(3, TimeSpan.FromSeconds(5)));
