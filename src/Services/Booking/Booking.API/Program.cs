@@ -100,7 +100,7 @@ builder.Services.AddMassTransit(x =>
 {
     x.UsingRabbitMq((context, cfg) =>
     {
-         var rabbitUrl = builder.Configuration["RabbitMQ:Url"];
+        var rabbitUrl = builder.Configuration["RabbitMQ:Url"];
         if (!string.IsNullOrWhiteSpace(rabbitUrl))
         {
             cfg.Host(new Uri(rabbitUrl));
@@ -110,7 +110,7 @@ builder.Services.AddMassTransit(x =>
             var rabbitHost = builder.Configuration["RabbitMQ:Host"] ?? "localhost";
             var rabbitUser = builder.Configuration["RabbitMQ:Username"] ?? "guest";
             var rabbitPass = builder.Configuration["RabbitMQ:Password"] ?? "guest";
-
+        
             cfg.Host(rabbitHost, "/", h =>
             {
                 h.Username(rabbitUser);
