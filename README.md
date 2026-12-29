@@ -200,7 +200,7 @@ Once Docker Compose is running, explore the platform locally:
 
 | Guest — Explore Rooms | Guest — My Bookings | Admin Dashboard |
 | :---: | :---: | :---: |
-| <img width="1600" height="871" alt="image" src="https://github.com/user-attachments/assets/b4ff2784-25c1-481b-96b1-86475c213040" /> | <img width="1600" height="710" alt="image" src="https://github.com/user-attachments/assets/bfb91ab6-e159-4304-a4c1-eb42422c02b9" /> | <img width="991" height="1037" alt="image" src="https://github.com/user-attachments/assets/553edd62-d2a8-476f-85b9-d3197a60ac03" /> |
+| <img width="1527" height="911" alt="image" src="https://github.com/user-attachments/assets/03b66ebe-cdd6-4e11-bf1e-9f3195c3858a" /> | <img width="1600" height="710" alt="image" src="https://github.com/user-attachments/assets/bfb91ab6-e159-4304-a4c1-eb42422c02b9" /> | <img width="991" height="1037" alt="image" src="https://github.com/user-attachments/assets/553edd62-d2a8-476f-85b9-d3197a60ac03" /> |
 
 
 ### Core Workflows
