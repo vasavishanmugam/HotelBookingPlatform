@@ -7,6 +7,7 @@ export interface Booking {
   totalPrice: number;
   status: string;
   paymentStatus?: string;
+  createdAt?: string;
 }
 
 export interface CreateBookingRequest {

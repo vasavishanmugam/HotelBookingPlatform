@@ -27,6 +27,21 @@ export default function AdminBookingsPanel() {
     queryFn: getAllBookings,
   });
 
+  const formatBookedAtIST = (value?: string) => {
+  if (!value || value.startsWith("0001-01-01")) return "—";
+  const utcString = value.endsWith("Z") ? value : `${value}Z`;
+  return new Date(utcString).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
+
   return (
     <div className="bg-white rounded-xl border border-gray-200 shadow-sm mt-6 overflow-x-auto">
       <div className="p-4 border-b border-gray-200">
@@ -54,6 +69,7 @@ export default function AdminBookingsPanel() {
               <th className="px-4 py-3 font-medium">Total</th>
               <th className="px-4 py-3 font-medium">Booking</th>
               <th className="px-4 py-3 font-medium">Payment</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Booked At</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -90,6 +106,9 @@ export default function AdminBookingsPanel() {
                     >
                       {payment}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-600 whitespace-nowrap">
+                    {formatBookedAtIST(b.createdAt)}
                   </td>
                 </tr>
               );
