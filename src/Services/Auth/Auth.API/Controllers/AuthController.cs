@@ -7,6 +7,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Auth.API.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace Auth.API.Controllers;
 
@@ -14,6 +16,8 @@ namespace Auth.API.Controllers;
 [Route("api/[controller]")]
 public class AuthController : ControllerBase
 {
+    public record ForgotPasswordDto(string Email);
+    public record ResetPasswordDto(string Token, string NewPassword);
     private readonly AuthService _authService;
     private readonly IDistributedCache _cache;
 
@@ -86,5 +90,64 @@ public class AuthController : ControllerBase
         await context.SaveChangesAsync();
 
         return Ok(new {user.Id, user.FullName, user.Email, user.Role});
+    }
+
+    [AllowAnonymous]
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordDto dto,
+        [FromServices] AuthDbContext context,
+        [FromServices] IDistributedCache cache,
+        [FromServices] IConfiguration config,
+        [FromServices] ILogger<AuthController> logger)
+    {
+        var email = dto.Email.Trim().ToLowerInvariant();
+        var user = await context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
+
+        if (user is not null)
+        {
+            var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+            await cache.SetStringAsync(
+                $"pwdreset:{token}",
+                email,
+                new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15) });
+
+            var frontendUrl = (config["FrontendUrl"] ?? "http://localhost:5173").TrimEnd('/');
+            var resetLink = $"{frontendUrl}/reset-password?token={token}";
+
+            // Simulated email dispatch (₹0 budget — swap with SMTP/Resend in v2)
+            logger.LogInformation("[PASSWORD RESET LINK] To: {Email} | Link: {Link} (expires in 15 min)", email, resetLink);
+        }
+
+        // Generic response prevents user enumeration
+        return Ok(new { message = "If an account exists for that email, a password reset link has been sent." });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordDto dto,
+        [FromServices] AuthDbContext context,
+        [FromServices] IDistributedCache cache)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Token))
+            return BadRequest(new { message = "Reset token is missing." });
+
+        if (string.IsNullOrWhiteSpace(dto.NewPassword) || dto.NewPassword.Length < 6)
+            return BadRequest(new { message = "Password must be at least 6 characters." });
+
+        var email = await cache.GetStringAsync($"pwdreset:{dto.Token}");
+        if (string.IsNullOrEmpty(email))
+            return BadRequest(new { message = "Invalid or expired reset link." });
+
+        var user = await context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
+        if (user is null)
+            return BadRequest(new { message = "Invalid or expired reset link." });
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+        await context.SaveChangesAsync();
+        await cache.RemoveAsync($"pwdreset:{dto.Token}");
+
+        return Ok(new { message = "Password reset successful. Please log in with your new password." });
     }
 }

@@ -13,6 +13,8 @@ import ProfilePage from "./pages/ProfilePage";
 import ErrorBoundary from "./components/ErrorBoundary";
 import NotFoundPage from "./pages/NotFoundPage";
 import Footer from "./components/Footer";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 export default function App() {
   return (
@@ -31,6 +33,8 @@ export default function App() {
                 <Route path="/my-bookings" element={<ProtectedRoute><MyBookingsPage/></ProtectedRoute>}/>
                 <Route path="/admin" element={<ProtectedRoute requiredRole="Admin"><AdminDashboardPage /></ProtectedRoute>}/>
                 <Route path="/profile" element={<ProtectedRoute><ProfilePage/></ProtectedRoute>}/>
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </main>
