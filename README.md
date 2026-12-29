@@ -1,123 +1,328 @@
-# Hotel Booking & Management Platform
+<!-- Improved compatibility of back to top link: See: https://github.com/othneildrew/Best-README-Template/pull/73 -->
+<a id="readme-top"></a>
 
-A full-stack **Hotel Booking & Management System** built with **ASP.NET Core (.NET 10) Microservices**, **YARP API Gateway**, **SQL Server** (Database-per-Service), **Redis**, and **React + TypeScript + Tailwind CSS**.
+<!-- PROJECT SHIELDS -->
+<div align="center">
 
-> **Current Progress:** Day 21 / 45 Completed (Backend Microservices + Core React Frontend + Admin Dashboard + Sandbox Payments)
+[![.NET CI][dotnet-ci-shield]][dotnet-ci-url]
+[![Frontend CI][frontend-ci-shield]][frontend-ci-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![MIT License][license-shield]][license-url]
 
----
+</div>
 
-## Architecture Overview
+<!-- PROJECT LOGO / HEADER -->
+<br />
+<div align="center">
+  <h1 align="center">HotelBookingPlatform</h1>
 
-```text
-React + TypeScript (Vite :5173)
-            │
-            ▼
-  YARP API Gateway (:5000)  [CORS + /health]
-      ├── /api/auth/*      ──► Auth.API    (:5196) ──► HotelAuthDb (SQL Server)
-      ├── /api/rooms/*     ──► Catalog.API (:5128) ──► HotelCatalogDb (SQL Server) + Redis
-      ├── /api/bookings/*  ──► Booking.API (:5019) ──► HotelBookingDb (SQL Server)
-      └── /api/payments/*  ──► Booking.API (:5019)
+  <p align="center">
+    An event-driven, full-stack hotel booking & management microservices platform built with <strong>.NET 10</strong>, <strong>YARP</strong>, <strong>React + TypeScript</strong>, <strong>SignalR</strong>, <strong>Redis</strong>, <strong>RabbitMQ</strong>, and <strong>Docker</strong>.
+    <br />
+    <a href="#getting-started"><strong>Explore the docs »</strong></a>
+    <br />
+    <br />
+    <a href="#architecture">View Architecture</a>
+    &middot;
+    <a href="https://github.com/vasavishanmugam/HotelBookingPlatform/issues/new?labels=bug">Report Bug</a>
+    &middot;
+    <a href="https://github.com/vasavishanmugam/HotelBookingPlatform/issues/new?labels=enhancement">Request Feature</a>
+  </p>
+</div>
+
+<!-- TABLE OF CONTENTS -->
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li>
+      <a href="#about-the-project">About The Project</a>
+      <ul>
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#built-with">Built With</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+      </ul>
+    </li>
+    <li><a href="#usage">Usage</a></li>
+    <li><a href="#testing--ci">Testing & CI</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+    <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#license">License</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#acknowledgments">Acknowledgments</a></li>
+  </ol>
+</details>
+
+<!-- ABOUT THE PROJECT -->
+## About The Project
+
+<!-- Optional: add your own screenshot at docs/screenshots/home.png and uncomment below -->
+<!-- [![HotelBookingPlatform Screen Shot][product-screenshot]](https://github.com/vasavishanmugam/HotelBookingPlatform) -->
+
+**HotelBookingPlatform** is a real-world hotel reservation and operations system built to demonstrate clean microservices architecture, concurrency safety, real-time web communication, and event-driven background processing.
+
+Here's why it stands out:
+* **True Microservices Isolation:** 4 independent ASP.NET Core (`.NET 10`) services (`Auth.API`, `Catalog.API`, `Booking.API`, `Notification.API`) with a dedicated Database-per-Service design behind a **YARP API Gateway**.
+* **Zero Double-Bookings:** Overlap validation runs inside `IsolationLevel.Serializable` transactions paired with EF Core optimistic concurrency (`RowVersion` → `409 Conflict`).
+* **Real-Time Everything:** **SignalR WebSockets** push instant room updates, live date availability, and kitchen order tracking to both Guest and Admin views.
+* **Event-Driven Reliability:** **RabbitMQ + MassTransit 8** decouples booking/payment workflows from async notifications with retry policies and automatic dead-letter (`_error`) queues.
+* **Fast & Secure by Default:** Redis Cache-Aside for room queries, distributed JWT logout revocation (`revoked:{token}`), BCrypt password hashing, FluentValidation, and HMAC-SHA256 webhook verification.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+### Architecture
+
+```mermaid
+flowchart LR
+    UI["React + Vite + TS (Nginx)"]
+    GW["ApiGateway (YARP Reverse Proxy)"]
+    AUTH["Auth.API (.NET 10)"]
+    CAT["Catalog.API (.NET 10)"]
+    BOOK["Booking.API (.NET 10)"]
+    NOTIF["Notification.API (Worker)"]
+
+    SQL_A[("SQL Server: HotelAuthDb")]
+    SQL_C[("SQL Server: HotelCatalogDb")]
+    SQL_B[("SQL Server: HotelBookingDb")]
+    REDIS[("Redis: Cache & JWT Blacklist")]
+    RMQ[("RabbitMQ (MassTransit 8)")]
+
+    UI -->|"REST + SignalR (WebSockets)"| GW
+    GW -->|"/api/auth/*"| AUTH
+    GW -->|"/api/rooms/* & /hubs/rooms"| CAT
+    GW -->|"/api/bookings/*, /api/payments/* & /hubs/room-service"| BOOK
+
+    BOOK -->|"IHttpClientFactory (Typed Client)"| CAT
+
+    AUTH --> SQL_A
+    CAT --> SQL_C
+    BOOK --> SQL_B
+
+    AUTH --> REDIS
+    CAT --> REDIS
+    BOOK --> REDIS
+
+    BOOK -->|"Publish Events"| RMQ
+    RMQ -->|"Consume + Retry / DLQ"| NOTIF
 ```
 
----
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Tech Stack
+### Built With
 
-### Backend (.NET 10)
-- **Microservices:** `Auth.API`, `Catalog.API`, `Booking.API`
-- **API Gateway:** YARP (`Yarp.ReverseProxy`) with config-driven CORS & `/health` probes
-- **Database:** SQL Server 2022 (Database-per-Service with EF Core migrations)
-- **Caching & Sessions:** Redis 7 (Cache-Aside + Cache Invalidation + JWT Auto-Logout Blacklist)
-- **Security:** BCrypt password hashing, Stateless JWT Bearer + RBAC (`Admin` / `Guest`), HMAC-SHA256 payment webhook verification
-- **Validation & Errors:** FluentValidation (`ValidationProblemDetails`), Global Exception Middleware (`ProblemDetails`)
-- **Concurrency:** `IsolationLevel.Serializable` SQL transactions (double-booking prevention) + `[Timestamp] RowVersion` (optimistic concurrency)
-- **Inter-Service Communication:** `IHttpClientFactory` Typed Client (`Booking.API` → `Catalog.API`)
-- **Testing & CI:** xUnit + Moq + EF Core InMemory running automatically in **GitHub Actions CI**
+* [![.NET 10][DotNet.badge]][DotNet-url]
+* [![React][React.badge]][React-url]
+* [![TypeScript][TypeScript.badge]][TypeScript-url]
+* [![Vite][Vite.badge]][Vite-url]
+* [![Tailwind CSS][Tailwind.badge]][Tailwind-url]
+* [![TanStack Query][TanStack.badge]][TanStack-url]
+* [![Microsoft SQL Server][SqlServer.badge]][SqlServer-url]
+* [![Redis][Redis.badge]][Redis-url]
+* [![RabbitMQ][RabbitMQ.badge]][RabbitMQ-url]
+* [![Docker][Docker.badge]][Docker-url]
+* [![Nginx][Nginx.badge]][Nginx-url]
+* [![GitHub Actions][GHA.badge]][GHA-url]
 
-### Frontend
-- **Core:** React + Vite + TypeScript + Tailwind CSS v4
-- **Routing & Auth:** React Router DOM, `AuthContext`, `ProtectedRoute` (Role-Based Access Control)
-- **Data Fetching:** Axios Interceptors (auto-attach JWT, global `401` logout redirect) + TanStack Query (caching, mutations, cache invalidation)
-- **Icons:** Lucide React
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
----
+<!-- GETTING STARTED -->
+## Getting Started
 
-## Completed Features (Days 1–21)
-
-- [x] **Catalog.API:** Full CRUD, DTOs, `AsNoTracking()`, Redis Cache-Aside (`all_rooms`), Search/Filter/Sort & `IQueryable` Pagination, `RowVersion` optimistic concurrency, FluentValidation
-- [x] **Auth.API:** User registration & login (BCrypt), JWT generation with `Name`, `Email`, `Role`, short-lived expiry, Redis token revocation (`POST /api/auth/logout`)
-- [x] **Booking.API:** Date-overlap prevention inside `Serializable` transaction, server-side pricing via `CatalogClient`, soft cancellation with payment status sync (`Cancelled` / `Refund Pending`)
-- [x] **Room Service & Auto-Billing:** Order food/services (`POST /api/bookings/{id}/room-service`), automatic `TotalPrice` updates, `PaymentStatus` reset on new unpaid charges, itemized bill (`GET /api/bookings/{id}/bill`)
-- [x] **Payments (Sandbox):** `POST /api/payments/create-order`, HMAC-SHA256 `POST /api/payments/webhook` (idempotent), and secure `POST /api/payments/sandbox-confirm`
-- [x] **YARP API Gateway:** Unified entry point (`http://localhost:5000`), CORS whitelisting (`http://localhost:5173`), `/health` endpoints across all services
-- [x] **Automated Tests & CI:** `Booking.API.Tests` (service + validator) & `Catalog.API.Tests` (Redis Cache HIT/MISS) in GitHub Actions
-- [x] **React Frontend:**
-  - Home, Login, Register, Protected Routes, and Navbar (Avatar initial, Name, Role badge, Logout)
-  - Rooms catalog with Type, Min/Max Price, Sort, Availability filters & Pagination
-  - Booking Modal (auto Check-Out = Check-In + 1 day, live estimate)
-  - My Bookings page with Cancel, Room Service ordering, Itemized Bill & Sandbox UPI/Card Payment Modal
-  - Admin Dashboard (`/admin`) with KPI cards and Create/Edit/Delete Room management
-
----
-
-## Local Setup & Running
+To get a local copy of the entire 9-container platform up and running, follow these simple steps.
 
 ### Prerequisites
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Node.js (LTS)](https://nodejs.org/)
-- [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
 
-### 1. Start SQL Server & Redis
-```bash
-docker compose up -d
+* **Docker Desktop** (recommended for one-command startup)
+  ```sh
+  docker --version
+  docker compose version
+  ```
+* Optional (for local IDE debugging without containers):
+  * [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+  * [Node.js 22 LTS](https://nodejs.org/)
+
+### Installation
+
+1. Clone the repository
+   ```sh
+   git clone [https://github.com/vasavishanmugam/HotelBookingPlatform.git](https://github.com/vasavishanmugam/HotelBookingPlatform.git)
+   cd HotelBookingPlatform
+   ```
+
+2. Build and start all 9 services (`sqlserver`, `redis`, `rabbitmq`, `auth-api`, `catalog-api`, `booking-api`, `notification-api`, `apigateway`, `frontend`)
+   ```sh
+   docker compose up --build -d
+   ```
+
+3. Confirm every container is healthy
+   ```sh
+   docker compose ps
+   ```
+
+4. Apply Entity Framework Core migrations (first-time local DB setup)
+   ```sh
+   dotnet ef database update --project src/Services/Auth/Auth.API/Auth.API.csproj
+   dotnet ef database update --project src/Services/Catalog/Catalog.API/Catalog.API.csproj
+   dotnet ef database update --project src/Services/Booking/Booking.API/Booking.API.csproj
+   ```
+
+5. Stop containers anytime (your `sqlserver_data` volume is preserved)
+   ```sh
+   docker compose stop
+   ```
+
+> **Security Tip:** Never commit real secrets or production credentials to source control. Supply them via environment variables (ASP.NET Core automatically maps `__` to `:`, e.g., `ConnectionStrings__Redis`, `RabbitMQ__Url`, `JwtSettings__Key`).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- USAGE EXAMPLES -->
+## Usage
+
+Once Docker Compose is running, explore the platform locally:
+
+| Service / UI | Local URL |
+| :--- | :--- |
+| **React Frontend (Nginx)** | `http://localhost:5173` |
+| **API Gateway Health** | `http://localhost:5000/health` |
+| **RabbitMQ Management UI** | `http://localhost:15672` (`guest` / `guest`) |
+| **Auth.API Swagger** *(Dev only)* | `http://localhost:5196/swagger` |
+| **Catalog.API Swagger** *(Dev only)* | `http://localhost:5128/swagger` |
+| **Booking.API Swagger** *(Dev only)* | `http://localhost:5019/swagger` |
+
+### Core Workflows
+* **Guest Flow:** Register → Browse `/rooms` with filters & live date availability → Book a room → Complete Sandbox Payment (UPI/Card) → Order Room Service → Track live kitchen status & itemized bill on `/my-bookings`.
+* **Admin Flow:** Sign in with an `Admin` account → Manage Rooms CRUD on `/admin` → View live Guest Bookings & payment badges → Update Room Service order statuses (`Pending` → `Preparing` → `Delivered`) in real time via SignalR.
+* **Messaging Flow:** Completing a payment or placing a room service order publishes domain events (`Hotel.Contracts`) to RabbitMQ; `Notification.API` consumes them asynchronously with retry and `_error` DLQ safety.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- TESTING & CI -->
+## Testing & CI
+
+Run backend unit tests (`xUnit` + `Moq` + `EF Core InMemory`):
+```sh
+dotnet test HotelBookingPlatform.slnx
 ```
 
-### 2. Apply EF Core Migrations
-```bash
-dotnet ef database update --project src/Services/Catalog/Catalog.API/Catalog.API.csproj
-dotnet ef database update --project src/Services/Auth/Auth.API/Auth.API.csproj
-dotnet ef database update --project src/Services/Booking/Booking.API/Booking.API.csproj
+Run frontend linting & production bundle build:
+```sh
+cd frontend && npm run lint && npm run build
 ```
 
-### 3. Run Backend Services (Separate Terminals)
-```bash
-dotnet watch --project src/Services/Catalog/Catalog.API/Catalog.API.csproj
-dotnet watch --project src/Services/Auth/Auth.API/Auth.API.csproj
-dotnet watch --project src/Services/Booking/Booking.API/Booking.API.csproj
-dotnet watch --project src/Gateway/ApiGateway/ApiGateway.csproj
-```
+Both checks run automatically on pull requests to `main`:
+* **`.NET CI`** — `dotnet restore` → `dotnet build` → `dotnet test`
+* **`Frontend CI`** — path-filtered to `frontend/**` (`npm ci` → `npm run lint` → `npm run build`)
 
-### 4. Run React Frontend
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Open **`http://localhost:5173`** in your browser.
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-### 5. Run Automated Tests
-```bash
-dotnet test
-```
+<!-- ROADMAP -->
+## Roadmap
 
----
+- [x] Database-per-Service microservices (`Auth.API`, `Catalog.API`, `Booking.API`, `Notification.API`)
+- [x] YARP API Gateway, CORS, Health Checks & `ProblemDetails` middleware
+- [x] Concurrency control (`Serializable` transactions + `RowVersion`), FluentValidation & xUnit/Moq tests
+- [x] Redis Cache-Aside & distributed JWT logout blacklist
+- [x] React + TypeScript + Tailwind CSS v4 + TanStack Query frontend
+- [x] Real-time SignalR hubs (`RoomHub`, `RoomServiceHub`)
+- [x] Admin Dashboard (Rooms CRUD, live Guest Bookings panel, live Kitchen panel)
+- [x] RabbitMQ + MassTransit 8 async consumers with retry & `_error` DLQ
+- [x] Multi-stage Dockerfiles & 9-container `docker-compose.yml`
+- [ ] v2 Enhancements
+    - [ ] Transactional Outbox Pattern & idempotent consumers
+    - [ ] Refresh Token rotation
+    - [ ] OpenTelemetry & Serilog structured observability
+    - [ ] Payment gateway integration (Razorpay Test Mode)
 
-## Service Ports & Key Endpoints
+See the [open issues](https://github.com/vasavishanmugam/HotelBookingPlatform/issues) for a full list of proposed features and known issues.
 
-| Service | Local URL | Health Check | Key Endpoints |
-| :--- | :--- | :--- | :--- |
-| **Frontend (React)** | `http://localhost:5173` | — | `/`, `/rooms`, `/my-bookings`, `/admin`, `/login`, `/register` |
-| **API Gateway (YARP)** | `http://localhost:5000` | `/health` | Unified proxy for `/api/auth`, `/api/rooms`, `/api/bookings`, `/api/payments` |
-| **Auth.API** | `http://localhost:5196/swagger` | `/health` | `POST /api/auth/register`, `login`, `logout` |
-| **Catalog.API** | `http://localhost:5128/swagger` | `/health` | `GET /api/rooms`, `GET /api/rooms/search`, Admin `POST`/`PUT`/`DELETE` |
-| **Booking.API** | `http://localhost:5019/swagger` | `/health` | `POST /api/bookings`, `GET /my`, `PATCH /{id}/cancel`, `POST /{id}/room-service`, `GET /{id}/bill`, `/api/payments/*` |
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
----
+<!-- CONTRIBUTING -->
+## Contributing
 
-## Upcoming Roadmap (Days 22–45)
-- **Days 22–25:** ASP.NET SignalR (WebSockets) real-time room availability & room service status updates
-- **Days 26–30:** Frontend UI polish, toast notifications, responsive refinements & production build checks
-- **Days 31–33:** RabbitMQ + MassTransit async messaging (Payment Webhook & Room Service billing sync)
-- **Days 34–36:** Multi-stage `Dockerfile` per service + full `docker-compose.yml` (with Nginx for React)
-- **Days 37–39:** Cloud deployment (Vercel + Azure/Render/Railway + Managed SQL & Redis)
-- **Days 40–45:** Architecture diagram, deep code walkthrough & interview preparation
+Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
+
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'feat: add AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+Don't forget to give the project a star! Thanks again!
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- LICENSE -->
+## License
+
+Distributed under the MIT License. See `LICENSE` for more information.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- CONTACT -->
+## Contact
+
+**Vasavi Shanmugam** — [GitHub @vasavishanmugam](https://github.com/vasavishanmugam)
+
+Project Link: [https://github.com/vasavishanmugam/HotelBookingPlatform](https://github.com/vasavishanmugam/HotelBookingPlatform)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- ACKNOWLEDGMENTS -->
+## Acknowledgments
+
+* [Best-README-Template](https://github.com/othneildrew/Best-README-Template)
+* [YARP (Yet Another Reverse Proxy)](https://microsoft.github.io/reverse-proxy/)
+* [MassTransit](https://masstransit.io/)
+* [TanStack Query](https://tanstack.com/query)
+* [Shields.io](https://shields.io)
+* [Lucide Icons](https://lucide.dev)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- MARKDOWN LINKS & IMAGES -->
+<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
+[dotnet-ci-shield]: https://img.shields.io/github/actions/workflow/status/vasavishanmugam/HotelBookingPlatform/dotnet-ci.yml?branch=main&style=for-the-badge&label=.NET%20CI
+[dotnet-ci-url]: https://github.com/vasavishanmugam/HotelBookingPlatform/actions/workflows/dotnet-ci.yml
+[frontend-ci-shield]: https://img.shields.io/github/actions/workflow/status/vasavishanmugam/HotelBookingPlatform/frontend-ci.yml?branch=main&style=for-the-badge&label=Frontend%20CI
+[frontend-ci-url]: https://github.com/vasavishanmugam/HotelBookingPlatform/actions/workflows/frontend-ci.yml
+[forks-shield]: https://img.shields.io/github/forks/vasavishanmugam/HotelBookingPlatform.svg?style=for-the-badge
+[forks-url]: https://github.com/vasavishanmugam/HotelBookingPlatform/network/members
+[stars-shield]: https://img.shields.io/github/stars/vasavishanmugam/HotelBookingPlatform.svg?style=for-the-badge
+[stars-url]: https://github.com/vasavishanmugam/HotelBookingPlatform/stargazers
+[issues-shield]: https://img.shields.io/github/issues/vasavishanmugam/HotelBookingPlatform.svg?style=for-the-badge
+[issues-url]: https://github.com/vasavishanmugam/HotelBookingPlatform/issues
+[license-shield]: https://img.shields.io/github/license/vasavishanmugam/HotelBookingPlatform.svg?style=for-the-badge
+[license-url]: https://github.com/vasavishanmugam/HotelBookingPlatform/blob/main/LICENSE
+
+[DotNet.badge]: https://img.shields.io/badge/.NET_10-512BD4?style=for-the-badge&logo=dotnet&logoColor=white
+[DotNet-url]: https://dotnet.microsoft.com/
+[React.badge]: https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB
+[React-url]: https://react.dev/
+[TypeScript.badge]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white
+[TypeScript-url]: https://www.typescriptlang.org/
+[Vite.badge]: https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white
+[Vite-url]: https://vite.dev/
+[Tailwind.badge]: https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white
+[Tailwind-url]: https://tailwindcss.com/
+[TanStack.badge]: https://img.shields.io/badge/TanStack_Query-FF4154?style=for-the-badge&logo=reactquery&logoColor=white
+[TanStack-url]: https://tanstack.com/query
+[SqlServer.badge]: https://img.shields.io/badge/SQL_Server-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white
+[SqlServer-url]: https://www.microsoft.com/sql-server
+[Redis.badge]: https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white
+[Redis-url]: https://redis.io/
+[RabbitMQ.badge]: https://img.shields.io/badge/RabbitMQ-FF6600?style=for-the-badge&logo=rabbitmq&logoColor=white
+[RabbitMQ-url]: https://www.rabbitmq.com/
+[Docker.badge]: https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white
+[Docker-url]: https://www.docker.com/
+[Nginx.badge]: https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white
+[Nginx-url]: https://nginx.org/
+[GHA.badge]: https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white
+[GHA-url]: https://github.com/features/actions
